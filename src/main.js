@@ -76,11 +76,49 @@ window.addEventListener('mousemove', (event) => {
 });
 
 
+
+//=========================================================================
+//above code auto-generated for testing purposes
+//=========================================================================
+
+// TODO merge below code with HMD-intern-dev and delete auto-generated code above
+
+let analyser;
+function initializeAudio() {
+    const listener = new THREE.AudioListener();
+    camera.add( listener );
+
+    const sound = new THREE.PositionalAudio( listener );
+    const audioLoader = new THREE.AudioLoader();
+
+    // Funky Loop by mvrasseli -- https://freesound.org/s/516738/ -- License: Creative Commons 0
+    audioLoader.load( '../resources/sounds/funky-loop.wav', function( buffer ) {
+        sound.setBuffer( buffer );
+        sound.setLoop( true );
+        sound.setVolume( 1 );
+        sound.setRefDistance( 1 );
+        sound.play();
+
+        analyser = new THREE.AudioAnalyser( sound, 32 );
+    })
+    cube.add( sound );
+}
+
 // Render loop
 const animate = () => {
     requestAnimationFrame(animate);
+
+    if (analyser) {
+        const frequencyData = analyser.getFrequencyData();
+
+        const averageFrequency = frequencyData.reduce((acc, val) => acc + val, 0) / frequencyData.length;
+        const scale = 1 + averageFrequency / 256;
+
+        cube.scale.set(scale, scale, scale);
+    }
     renderer.render(scene, camera);
 };
 
 
+initializeAudio();
 animate();
