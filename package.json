@@ -1,4 +1,6 @@
 {
+  "name": "wise25-spatialmedia-handinteraction",
+  "version": "1.0.0",
   "dependencies": {
     "three": "^0.171.0"
   },

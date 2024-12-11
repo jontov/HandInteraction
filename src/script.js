@@ -2,23 +2,28 @@ import * as THREE from 'three';
 
 // Scene, Camera, Renderer
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight,
-    0.1, 1000);
+const camera = new THREE.PerspectiveCamera(
+    60,
+    window.innerWidth / window.innerHeight,
+    1,
+    10000);
 camera.position.z = 5;
 
 const renderer = new THREE.WebGLRenderer();
 renderer.setSize( window.innerWidth, window.innerHeight );
+renderer.setClearColor(0xaaaaaa, 1);
 document.body.appendChild( renderer.domElement );
 
 // Adds simple sphere to the scene
-const sphere = {
-    geometry: new THREE.SphereGeometry(5, 32, 32),
-    material: new THREE.MeshPhongMaterial({color: "#0f0"}),
-    hemiLight: new THREE.HemisphereLight(0xB1E1FF, 0xB97A20, 1)
-};
-sphere.mesh = new THREE.Mesh(sphere.geometry, sphere.material);
-scene.add(sphere.mesh);
-scene.add(sphere.hemiLight);
+let mat = new THREE.MeshPhongMaterial({ color: "#0f0" });
+let sphereMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.125, 32, 32),
+    mat);
+scene.add(sphereMesh);
+const light = new THREE.DirectionalLight("#fff",10);
+scene.add(light);
+light.position.y = 7;
+light.lookAt(sphereMesh.position);
 
 // Update mouse position with movement
 const mouse = {x: 0, y: 0}
