@@ -92,7 +92,7 @@ function initializeAudio() {
     const audioLoader = new THREE.AudioLoader();
 
     // Funky Loop by mvrasseli -- https://freesound.org/s/516738/ -- License: Creative Commons 0
-    audioLoader.load( '../resources/sounds/funky-loop.wav', function( buffer ) {
+    audioLoader.load( '/resources/sounds/funky-loop.wav', function( buffer ) {
         sound.setBuffer( buffer );
         sound.setLoop( true );
         sound.setVolume( 1 );
