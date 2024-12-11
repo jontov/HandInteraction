@@ -36,8 +36,41 @@ function onMouseMove(event) {
 window.addEventListener('mousemove', onMouseMove, false);
 
 function render() {
+    // animate mesh to audio frequency
+    if (analyser) {
+        const frequencyData = analyser.getFrequencyData();
+
+        const averageFrequency = frequencyData.reduce((acc, val) => acc + val, 0) / frequencyData.length;
+        const scale = 1 + averageFrequency / 256;
+
+        sphereMesh.scale.set(scale, scale, scale);
+    }
+
     renderer.render(scene, camera);
     requestAnimationFrame(render);
 }
 
+// Positional audio
+let analyser;
+function initializeAudio() {
+    const listener = new THREE.AudioListener();
+    camera.add( listener );
+
+    const sound = new THREE.PositionalAudio( listener );
+    const audioLoader = new THREE.AudioLoader();
+
+    // Funky Loop by mvrasseli -- https://freesound.org/s/516738/ -- License: Creative Commons 0
+    audioLoader.load( '/resources/sounds/funky-loop.wav', function( buffer ) {
+        sound.setBuffer( buffer );
+        sound.setLoop( true );
+        sound.setVolume( 1 );
+        sound.setRefDistance( 1 );
+        sound.play();
+
+        analyser = new THREE.AudioAnalyser( sound, 32 );
+    })
+    sphereMesh.add( sound );
+}
+
+initializeAudio();
 render();
