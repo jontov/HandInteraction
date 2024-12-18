@@ -56,6 +56,8 @@ function onMouseMove(event) {
 }
 window.addEventListener('mousemove', onMouseMove, false);
 
+const raycaster = new THREE.Raycaster();
+
 function render() {
     // animate mesh to audio frequency
     if (analyser) {
@@ -66,6 +68,13 @@ function render() {
 
         sphere.scale.set(scale, scale, scale);
     }
+
+    raycaster.setFromCamera(mouse, camera);
+    let source = new THREE.Vector3();
+    source.copy(raycaster.ray.direction);
+    source.multiplyScalar(6);
+    source.z = 5;
+    camera.position.copy(source);
 
     renderer.render(scene, camera);
     requestAnimationFrame(render);
