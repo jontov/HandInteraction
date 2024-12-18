@@ -12,7 +12,7 @@ camera.position.z = 5;
 // Renderer
 const renderer = new THREE.WebGLRenderer();
 renderer.setSize( window.innerWidth, window.innerHeight );
-renderer.setClearColor(0x565656, 1);
+renderer.setClearColor(0x292929, 1);
 document.body.appendChild( renderer.domElement );
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -26,7 +26,7 @@ sphere.castShadow = true;
 scene.add(sphere); // sphere sits at (0,0,0)
 
 // Ground for sphere, later to be replaced with tracked hand
-let groundMat = new THREE.MeshPhongMaterial({ color: "#CAAF6F"});
+let groundMat = new THREE.MeshPhongMaterial({ color: "#584519"});
 let ground = new THREE.Mesh(
     new THREE.CylinderGeometry(1.3, 1.3,0.2),
     groundMat);
@@ -38,10 +38,13 @@ scene.add(ground);
 const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
 scene.add(ambiLight);
 const dirLight = new THREE.DirectionalLight("#F8F9F3",6);
-scene.add(dirLight);
+scene.add(dirLight); // directional light to imitate a light bulb at the ceiling
 dirLight.position.set(-2,7,3);
 dirLight.target = sphere;
 dirLight.castShadow = true;
+const pointLight = new THREE.PointLight("#F7EACC", 9);
+pointLight.position.set(0,0,0);
+scene.add(pointLight); // point light to make sphere to emit light
 
 // Update mouse position with movement
 const mouse = {x: 0, y: 0}
