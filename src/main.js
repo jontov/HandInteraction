@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-// Scene, Camera, Renderer
+// Scene, Camera
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(
     60,
@@ -9,21 +9,39 @@ const camera = new THREE.PerspectiveCamera(
     10000);
 camera.position.z = 5;
 
+// Renderer
 const renderer = new THREE.WebGLRenderer();
 renderer.setSize( window.innerWidth, window.innerHeight );
-renderer.setClearColor(0xaaaaaa, 1);
+renderer.setClearColor(0x565656, 1);
 document.body.appendChild( renderer.domElement );
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-// Adds simple sphere to the scene
-let mat = new THREE.MeshPhongMaterial({ color: "#0f0" });
-let sphereMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.125, 32, 32),
-    mat);
-scene.add(sphereMesh);
-const light = new THREE.DirectionalLight("#fff",10);
-scene.add(light);
-light.position.y = 7;
-light.lookAt(sphereMesh.position);
+// Simple sphere
+let sphereMat = new THREE.MeshPhongMaterial({ color: "#48AEA2"});
+let sphere = new THREE.Mesh(
+    new THREE.SphereGeometry(0.5, 32, 16),
+    sphereMat);
+sphere.castShadow = true;
+scene.add(sphere); // sphere sits at (0,0,0)
+
+// Ground for sphere, later to be replaced with tracked hand
+let groundMat = new THREE.MeshPhongMaterial({ color: "#CAAF6F"});
+let ground = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.3, 1.3,0.2),
+    groundMat);
+ground.position.set(0,-0.8,0); // ground slightly under sphere to make sphere appear floating
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Lights
+const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
+scene.add(ambiLight);
+const dirLight = new THREE.DirectionalLight("#F8F9F3",6);
+scene.add(dirLight);
+dirLight.position.set(-2,7,3);
+dirLight.target = sphere;
+dirLight.castShadow = true;
 
 // Update mouse position with movement
 const mouse = {x: 0, y: 0}
@@ -43,7 +61,7 @@ function render() {
         const averageFrequency = frequencyData.reduce((acc, val) => acc + val, 0) / frequencyData.length;
         const scale = 1 + averageFrequency / 256;
 
-        sphereMesh.scale.set(scale, scale, scale);
+        sphere.scale.set(scale, scale, scale);
     }
 
     renderer.render(scene, camera);
@@ -69,7 +87,7 @@ function initializeAudio() {
 
         analyser = new THREE.AudioAnalyser( sound, 32 );
     })
-    sphereMesh.add( sound );
+    sphere.add( sound );
 }
 
 initializeAudio();
