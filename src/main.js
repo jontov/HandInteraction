@@ -56,6 +56,18 @@ function onMouseMove(event) {
 }
 window.addEventListener('mousemove', onMouseMove, false);
 
+// Check if mouse is clicked
+let moveSphere = false;
+document.addEventListener('mousedown', function(event) {
+    switch (event.button) {
+        case 0: // left mouse button
+            moveSphere = !moveSphere;
+            break;
+        default:
+            break;
+    }
+});
+
 const raycaster = new THREE.Raycaster();
 
 function render() {
@@ -69,12 +81,13 @@ function render() {
         sphere.scale.set(scale, scale, scale);
     }
 
+    // Move camera with mouse
     raycaster.setFromCamera(mouse, camera);
     let source = new THREE.Vector3();
     source.copy(raycaster.ray.direction);
     source.multiplyScalar(6);
     source.z = 5;
-    camera.position.copy(source);
+    if ( moveSphere ) { camera.position.copy(source); }
 
     renderer.render(scene, camera);
     requestAnimationFrame(render);
