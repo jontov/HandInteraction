@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import * as AUDIOMANAGER from './audioManager';
 
 // Scene, Camera, Renderer
 const scene = new THREE.Scene();
@@ -34,7 +35,9 @@ function onMouseMove(event) {
     mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
 }
 window.addEventListener('mousemove', onMouseMove, false);
-
+window.addEventListener('mousedown', (event) => {
+        funkyLoop.changeSrc('/resources/sounds/funky-guitar-loop.wav');
+});
 function render() {
     // animate mesh to audio frequency
     if (analyser) {
@@ -44,6 +47,8 @@ function render() {
         const scale = 1 + averageFrequency / 256;
 
         sphereMesh.scale.set(scale, scale, scale);
+    } else {
+        sphereMesh.scale.set(2, 1, 1);
     }
 
     renderer.render(scene, camera);
@@ -52,24 +57,14 @@ function render() {
 
 // Positional audio
 let analyser;
+let funkyLoop;
 function initializeAudio() {
     const listener = new THREE.AudioListener();
     camera.add( listener );
 
-    const sound = new THREE.PositionalAudio( listener );
-    const audioLoader = new THREE.AudioLoader();
-
-    // Funky Loop by mvrasseli -- https://freesound.org/s/516738/ -- License: Creative Commons 0
-    audioLoader.load( '/resources/sounds/funky-loop.wav', function( buffer ) {
-        sound.setBuffer( buffer );
-        sound.setLoop( true );
-        sound.setVolume( 1 );
-        sound.setRefDistance( 1 );
-        sound.play();
-
-        analyser = new THREE.AudioAnalyser( sound, 32 );
-    })
-    sphereMesh.add( sound );
+    funkyLoop = new AUDIOMANAGER.PositionalAudioObject('/resources/sounds/funky-loop.wav', listener, sphereMesh);
+    funkyLoop.audio.setVolume(2);
+    analyser = funkyLoop.getAnalyser();
 }
 
 initializeAudio();
