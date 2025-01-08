@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import * as AUDIOMANAGER from './audioManager';
+import { AudioMesh } from './audioManager.js';
 
 // Scene, Camera
 const scene = new THREE.Scene();
@@ -20,7 +20,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 // Simple sphere
 let sphereMat = new THREE.MeshPhongMaterial({ color: "#48AEA2"});
-let sphere = new THREE.Mesh(
+let sphere = new AudioMesh(
     new THREE.SphereGeometry(0.5, 32, 16),
     sphereMat);
 sphere.castShadow = true;
@@ -73,7 +73,7 @@ const raycaster = new THREE.Raycaster();
 
 function render() {
     // animate mesh to audio frequency
-    let analyser = funkyLoop.getAnalyser();
+    let analyser = sphere.getAnalyser();
     if (analyser) {
         const frequencyData = analyser.getFrequencyData();
 
@@ -103,10 +103,8 @@ function initializeAudio() {
     const listener = new THREE.AudioListener();
     camera.add( listener );
 
-    funkyLoop = new AUDIOMANAGER.PositionalAudioObject('/resources/sounds/funky-loop.wav', listener, sphere);
-    funkyLoop.audio.setVolume(2);
-
-    funkyLoop.changeSrc('/resources/sounds/funky-guitar-loop.wav');
+    sphere.addAudio('/resources/sounds/funky-guitar-loop.wav', listener, 2);
+    sphere.changeSrc('/resources/sounds/funky-loop.wav');
 }
 
 initializeAudio();
