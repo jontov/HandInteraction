@@ -98,7 +98,6 @@ function render() {
 }
 
 // Positional audio
-let funkyLoop;
 function initializeAudio() {
     const listener = new THREE.AudioListener();
     camera.add( listener );
