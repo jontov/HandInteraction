@@ -6,6 +6,7 @@ export class PositionalAudioObject {
         this.audio.setVolume(volume);
         this.audio.setLoop(loop);
         mesh.add(this.audio);
+        this.src = src;
         this.changeSrc(src);
         this.analyser = new THREE.AudioAnalyser(this.audio, 32);
     }
@@ -15,10 +16,11 @@ export class PositionalAudioObject {
     }
 
     changeSrc(src) {
+        this.src = src;
         const audioLoader = new THREE.AudioLoader();
         audioLoader.load(src, (buffer) => {
-            if(this.audio.isPlaying) this.audio.stop();
-            this.audio.setBuffer(null);
+            if (this.src !== src) return;
+            if (this.audio.isPlaying) this.audio.stop();
             this.audio.setBuffer(buffer);
             this.audio.setRefDistance(1);
             this.audio.play();

@@ -73,6 +73,7 @@ const raycaster = new THREE.Raycaster();
 
 function render() {
     // animate mesh to audio frequency
+    let analyser = funkyLoop.getAnalyser();
     if (analyser) {
         const frequencyData = analyser.getFrequencyData();
 
@@ -97,15 +98,15 @@ function render() {
 }
 
 // Positional audio
-let analyser;
 let funkyLoop;
 function initializeAudio() {
     const listener = new THREE.AudioListener();
     camera.add( listener );
 
-    funkyLoop = new AUDIOMANAGER.PositionalAudioObject('/resources/sounds/funky-loop.wav', listener, sphereMesh);
+    funkyLoop = new AUDIOMANAGER.PositionalAudioObject('/resources/sounds/funky-loop.wav', listener, sphere);
     funkyLoop.audio.setVolume(2);
-    analyser = funkyLoop.getAnalyser();
+
+    funkyLoop.changeSrc('/resources/sounds/funky-guitar-loop.wav');
 }
 
 initializeAudio();
