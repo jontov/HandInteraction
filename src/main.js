@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
 
 // Scene, Camera
 const scene = new THREE.Scene();
@@ -11,6 +12,9 @@ camera.position.z = 5;
 
 // Renderer
 const renderer = new THREE.WebGLRenderer();
+//adds a VR-button to scene
+document.body.appendChild( VRButton.createButton( renderer ) );
+renderer.xr.enabled = true; //enable xr rendering
 renderer.setSize( window.innerWidth, window.innerHeight );
 renderer.setClearColor(0x292929, 1);
 document.body.appendChild( renderer.domElement );
@@ -124,3 +128,4 @@ function initializeAudio() {
 
 initializeAudio();
 render();
+renderer.setAnimationLoop(render) // needed for some reason, so it works in VR
