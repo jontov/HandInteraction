@@ -1,24 +1,61 @@
 import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
+import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 
 // Scene, Camera
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(
-    60,
+    50,
     window.innerWidth / window.innerHeight,
-    1,
-    10000);
+    0.1,
+    10);
 camera.position.z = 5;
 
 // Renderer
 const renderer = new THREE.WebGLRenderer();
-document.body.appendChild( VRButton.createButton( renderer ) );//adds a VR-button to scene
-renderer.xr.enabled = true; //enable xr rendering
+
 renderer.setSize( window.innerWidth, window.innerHeight );
 renderer.setClearColor(0x292929, 1);
 document.body.appendChild( renderer.domElement );
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild( VRButton.createButton( renderer ) );//adds a VR-button to scene
+renderer.xr.enabled = true; //enable xr rendering
+
+// controllers
+
+let controller1, controller2;
+let hand1, hand2;
+let controllerGrip1, controllerGrip2;
+
+controller1 = renderer.xr.getController( 0 );
+scene.add( controller1 );
+
+controller2 = renderer.xr.getController( 1 );
+scene.add( controller2 );
+
+const controllerModelFactory = new XRControllerModelFactory();
+const handModelFactory = new XRHandModelFactory();
+
+// Hand 1
+controllerGrip1 = renderer.xr.getControllerGrip( 0 );
+controllerGrip1.add( controllerModelFactory.createControllerModel( controllerGrip1 ) );
+scene.add( controllerGrip1 );
+
+hand1 = renderer.xr.getHand( 0 );
+hand1.add( handModelFactory.createHandModel( hand1 ) );
+
+scene.add( hand1 );
+
+// Hand 2
+controllerGrip2 = renderer.xr.getControllerGrip( 1 );
+controllerGrip2.add( controllerModelFactory.createControllerModel( controllerGrip2 ) );
+scene.add( controllerGrip2 );
+
+hand2 = renderer.xr.getHand( 1 );
+hand2.add( handModelFactory.createHandModel( hand2 ) );
+scene.add( hand2 );
 
 // Simple sphere
 let sphereMat = new THREE.MeshPhongMaterial({ color: "#48AEA2"});
@@ -49,49 +86,8 @@ const pointLight = new THREE.PointLight("#F7EACC", 9);
 pointLight.position.set(0,0,0);
 scene.add(pointLight); // point light to make sphere to emit light
 
-// Update mouse position with movement
-const mouse = {x: 0, y: 0}
-function onMouseMove(event) {
-    // Calculate mouse position in normalized device coordinates,
-    // (-1 to +1) for both components
-    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
-}
-window.addEventListener('mousemove', onMouseMove, false);
-
-// Check if mouse coordinates are within sphere
-let mouseOverSphere = ((mouse.x - sphere.position.x - 0.4) * (mouse.x - sphere.position.x + 0.4) <= 0
-        && (mouse.y - sphere.position.y - 0.4) * (mouse.y - sphere.position.x + 0.4) <= 0); // somehow always true?
-
-// Check if mouse is clicked
-let moveSphere = false;
-document.addEventListener('mousedown', function(event) {
-    switch (event.button) {
-        case 0: // left mouse button
-            if ( mouseOverSphere ) { moveSphere = !moveSphere; }
-            break;
-        default:
-            break;
-    }
-});
-
-const raycaster = new THREE.Raycaster();
-
 function render() {
-
-    // Move sphere with mouse
-    raycaster.setFromCamera(mouse, camera);
-    let source = new THREE.Vector3();
-    source.copy(raycaster.ray.direction);
-    source.multiplyScalar(6);
-    source.z = 0;
-    if ( moveSphere ) {
-        sphere.position.copy(source);
-        pointLight.position.copy(source);
-    }
-
     renderer.render(scene, camera);
-    requestAnimationFrame(render);
 }
 
 renderer.setAnimationLoop(render) // needed for some reason, so it works in VR
