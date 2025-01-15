@@ -21,7 +21,10 @@ renderer.setClearColor(0x292929, 1);
 document.body.appendChild( renderer.domElement );
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.body.appendChild( VRButton.createButton( renderer ) );//adds a VR-button to scene
+const sessionInit = {
+    requiredFeatures: [ 'hand-tracking' ]
+};
+document.body.appendChild( VRButton.createButton( renderer, sessionInit ) );//adds a VR-button to scene
 renderer.xr.enabled = true; //enable xr rendering
 
 //controls
@@ -32,10 +35,6 @@ controls.target.set( 0, 1.6, 0 );
 controls.update();
 
 // controllers
-const sessionInit = {
-    requiredFeatures: [ 'hand-tracking' ]
-};
-
 let controller1, controller2;
 let hand1, hand2;
 let controllerGrip1, controllerGrip2;
@@ -55,7 +54,7 @@ controllerGrip1.add( controllerModelFactory.createControllerModel( controllerGri
 scene.add( controllerGrip1 );
 
 hand1 = renderer.xr.getHand( 0 );
-hand1.add( handModelFactory.createHandModel( hand1 ) );
+hand1.add( handModelFactory.createHandModel( hand1, 'spheres') );
 
 scene.add( hand1 );
 
@@ -65,7 +64,7 @@ controllerGrip2.add( controllerModelFactory.createControllerModel( controllerGri
 scene.add( controllerGrip2 );
 
 hand2 = renderer.xr.getHand( 1 );
-hand2.add( handModelFactory.createHandModel( hand2 ) );
+hand2.add( handModelFactory.createHandModel( hand2, 'spheres' ) );
 scene.add( hand2 );
 
 // Simple sphere
