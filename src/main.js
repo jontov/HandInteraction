@@ -14,7 +14,7 @@ const camera = new THREE.PerspectiveCamera(
 camera.position.z = 5;
 
 // Renderer
-const renderer = new THREE.WebGLRenderer();
+const renderer = new THREE.WebGLRenderer( {antialias: true} );
 
 renderer.setSize( window.innerWidth, window.innerHeight );
 renderer.setClearColor(0x292929, 1);
@@ -30,7 +30,11 @@ document.body.appendChild( container );
 let controls = new OrbitControls(camera, container);
 controls.target.set( 0, 1.6, 0 );
 controls.update();
+
 // controllers
+const sessionInit = {
+    requiredFeatures: [ 'hand-tracking' ]
+};
 
 let controller1, controller2;
 let hand1, hand2;
@@ -97,4 +101,4 @@ function render() {
     renderer.render(scene, camera);
 }
 
-renderer.setAnimationLoop(render) // needed for some reason, so it works in VR
+renderer.setAnimationLoop(render) // needed so it works in VR
