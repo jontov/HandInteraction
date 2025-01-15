@@ -12,6 +12,7 @@ const camera = new THREE.PerspectiveCamera(
     0.1,
     10000); //near needs to stay at 0.1, else hands are not visible
 camera.position.z = 5;
+camera.position.y = 5;
 
 // Renderer
 const renderer = new THREE.WebGLRenderer( {antialias: true} );
@@ -54,7 +55,7 @@ controllerGrip1.add( controllerModelFactory.createControllerModel( controllerGri
 scene.add( controllerGrip1 );
 
 hand1 = renderer.xr.getHand( 0 );
-hand1.add( handModelFactory.createHandModel( hand1, 'spheres') );
+hand1.add( handModelFactory.createHandModel( hand1, 'mesh') );
 
 scene.add( hand1 );
 
@@ -64,7 +65,7 @@ controllerGrip2.add( controllerModelFactory.createControllerModel( controllerGri
 scene.add( controllerGrip2 );
 
 hand2 = renderer.xr.getHand( 1 );
-hand2.add( handModelFactory.createHandModel( hand2, 'spheres' ) );
+hand2.add( handModelFactory.createHandModel( hand2, 'mesh' ) );
 scene.add( hand2 );
 
 // Simple sphere
