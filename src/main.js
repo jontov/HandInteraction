@@ -12,8 +12,7 @@ camera.position.z = 5;
 
 // Renderer
 const renderer = new THREE.WebGLRenderer();
-//adds a VR-button to scene
-document.body.appendChild( VRButton.createButton( renderer ) );
+document.body.appendChild( VRButton.createButton( renderer ) );//adds a VR-button to scene
 renderer.xr.enabled = true; //enable xr rendering
 renderer.setSize( window.innerWidth, window.innerHeight );
 renderer.setClearColor(0x292929, 1);
@@ -79,15 +78,6 @@ document.addEventListener('mousedown', function(event) {
 const raycaster = new THREE.Raycaster();
 
 function render() {
-    // animate mesh to audio frequency
-    if (analyser) {
-        const frequencyData = analyser.getFrequencyData();
-
-        const averageFrequency = frequencyData.reduce((acc, val) => acc + val, 0) / frequencyData.length;
-        const scale = 1 + averageFrequency / 256;
-
-        sphere.scale.set(scale, scale, scale);
-    }
 
     // Move sphere with mouse
     raycaster.setFromCamera(mouse, camera);
@@ -104,28 +94,4 @@ function render() {
     requestAnimationFrame(render);
 }
 
-// Positional audio
-let analyser;
-function initializeAudio() {
-    const listener = new THREE.AudioListener();
-    camera.add( listener );
-
-    const sound = new THREE.PositionalAudio( listener );
-    const audioLoader = new THREE.AudioLoader();
-
-    // Funky Loop by mvrasseli -- https://freesound.org/s/516738/ -- License: Creative Commons 0
-    audioLoader.load( '/resources/sounds/funky-loop.wav', function( buffer ) {
-        sound.setBuffer( buffer );
-        sound.setLoop( true );
-        sound.setVolume( 1 );
-        sound.setRefDistance( 1 );
-        sound.play();
-
-        analyser = new THREE.AudioAnalyser( sound, 32 );
-    })
-    sphere.add( sound );
-}
-
-initializeAudio();
-render();
 renderer.setAnimationLoop(render) // needed for some reason, so it works in VR
