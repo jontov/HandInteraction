@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 // Scene, Camera
 const scene = new THREE.Scene();
@@ -23,6 +24,12 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild( VRButton.createButton( renderer ) );//adds a VR-button to scene
 renderer.xr.enabled = true; //enable xr rendering
 
+//controls
+let container = document.createElement( 'div' );
+document.body.appendChild( container );
+let controls = new OrbitControls(camera, container);
+controls.target.set( 0, 1.6, 0 );
+controls.update();
 // controllers
 
 let controller1, controller2;
