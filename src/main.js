@@ -7,10 +7,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // Scene, Camera
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(
-    50,
+    60,
     window.innerWidth / window.innerHeight,
     0.1,
-    10);
+    10000); //near needs to stay at 0.1, else hands are not visible
 camera.position.z = 5;
 
 // Renderer
