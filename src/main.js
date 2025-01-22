@@ -4,6 +4,7 @@ import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFa
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
+import { AudioManager } from './audioManager.js';
 
 //handinteraction
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
@@ -153,6 +154,8 @@ HandRaySystem.queries = {
 //initialize
 const world = new World();
 const clock = new THREE.Clock();
+const audioManager = new AudioManager();
+const listener = new THREE.AudioListener();
 let camera, scene, renderer;
 // controllers
 let controller1, controller2;
@@ -253,6 +256,9 @@ function init()
     sphere.castShadow = true;
     scene.add(sphere); // sphere sits at (0,0,0)
 
+    camera.add( listener );
+    audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
+
     const entity = world.createEntity();
     entity.addComponent( Intersectable );
     entity.addComponent( Object3D, { object: sphere } );
@@ -279,14 +285,4 @@ function render() {
     renderer.render(scene, camera);
 }
 
-// Positional audio
-const audioManager = new AudioManager();
-function initializeAudio() {
-    const listener = new THREE.AudioListener();
-    camera.add( listener );
-
-    audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
-}
-
-initializeAudio();
 render();
