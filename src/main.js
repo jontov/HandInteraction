@@ -313,7 +313,7 @@ function init()
 
     hand1 = renderer.xr.getHand(0);
     hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
-    const handPointer1 = new OculusHandPointerModel( hand1, controller2 );
+    const handPointer1 = new OculusHandPointerModel( hand1, controller1 );
     hand1.add( handPointer1 );
     scene.add(hand1);
 
