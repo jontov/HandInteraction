@@ -202,7 +202,14 @@ InstructionSystem.queries = {
     }
 };
 
-funct init()
+//initialize
+const world = new World();
+const clock = new THREE.Clock();
+let camera, scene, renderer;
+
+init();
+
+function init()
 {
 // Scene, Camera
     const scene = new THREE.Scene();
@@ -255,7 +262,7 @@ funct init()
 
     hand1 = renderer.xr.getHand(0);
     hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
-    const handPointer2 = new OculusHandPointerModel( hand1, controller2 );
+    const handPointer1 = new OculusHandPointerModel( hand1, controller2 );
     hand1.add( handPointer2 );
     scene.add(hand1);
 
@@ -270,13 +277,7 @@ funct init()
     hand2.add( handPointer2 );
     scene.add(hand2);
 
-// Simple sphere
-    let sphereMat = new THREE.MeshPhongMaterial({color: "#48AEA2"});
-    let sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.5, 32, 16),
-        sphereMat);
-    sphere.castShadow = true;
-    scene.add(sphere); // sphere sits at (0,0,0)
+
 
 // Ground for sphere, later to be replaced with tracked hand
     let groundMat = new THREE.MeshPhongMaterial({color: "#584519"});
@@ -299,7 +300,7 @@ funct init()
     pointLight.position.set(0, 0, 0);
     scene.add(pointLight); // point light to make sphere to emit light
 
-
+    //line to visualize pointing direction
     const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
 
     const line = new THREE.Line(geometry);
@@ -310,6 +311,30 @@ funct init()
     controller2.add(line.clone());
 
     controller1.get(line).position
+
+    world
+        .registerComponent( Object3D )
+        .registerComponent( Intersectable )
+        .registerComponent( HandsInstructionText )
+        .registerComponent( Draggable );
+
+    world
+        .registerSystem( InstructionSystem, { controllers: [ controllerGrip1, controllerGrip2 ] } )
+        .registerSystem( DraggableSystem )
+        .registerSystem( HandRaySystem, { handPointers: [ handPointer1, handPointer2 ] } );
+
+    // Simple sphere
+    let sphereMat = new THREE.MeshPhongMaterial({color: "#48AEA2"});
+    let sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 32, 16),
+        sphereMat);
+    sphere.castShadow = true;
+    scene.add(sphere); // sphere sits at (0,0,0)
+
+    const entity = world.createEntity();
+    entity.addComponent( Intersectable );
+    entity.addComponent( Object3D, { object: sphere } );
+    entity.addComponent( Draggable );
 }
 
 function render() {
