@@ -1,37 +1,75 @@
 import * as THREE from 'three';
 
-export class AudioMesh extends THREE.Mesh{
-    constructor(geometry, material) {
-        super(geometry, material);
-        this.audio = null;
-        this.src = null;
-        this.analyser = null;
+export class AudioManager {
+
+    addAudioToMesh(mesh, src, listener, volume = 1, loop = true) {
+        if (!(mesh instanceof THREE.Mesh)) return;
+        if (mesh.userData.audio) return;
+
+        const audio = new THREE.PositionalAudio(listener);
+        audio.setVolume(volume);
+        audio.setLoop(loop);
+        mesh.add(audio);
+
+        mesh.userData.audio = audio;
+        mesh.userData.src = src;
+        mesh.userData.analyser = new THREE.AudioAnalyser(audio, 32);
+
+        this.changeSrc(mesh, src);
     }
 
-    addAudio(src, listener, volume = 1, loop = true) {
-        this.audio = new THREE.PositionalAudio(listener);
-        this.audio.setVolume(volume);
-        this.audio.setLoop(loop);
-        this.add(this.audio);
-        this.src = src;
-        this.changeSrc(src);
-        this.analyser = new THREE.AudioAnalyser(this.audio, 32);
-    }
+    changeSrc(mesh, src) {
+        this.validateAudioMesh(mesh);
 
-    getAnalyser() {
-        return this.analyser;
-    }
-
-    changeSrc(src) {
-        if (!this.audio) return;
-        this.src = src;
+        mesh.userData.src = src;
         const audioLoader = new THREE.AudioLoader();
         audioLoader.load(src, (buffer) => {
-            if (this.src !== src) return;
-            if (this.audio.isPlaying) this.audio.stop();
-            this.audio.setBuffer(buffer);
-            this.audio.setRefDistance(1);
-            this.audio.play();
+            if (mesh.userData.src !== src) return;
+            if (mesh.userData.audio.isPlaying) mesh.userData.audio.stop();
+            mesh.userData.audio.setBuffer(buffer);
+            mesh.userData.audio.setRefDistance(1);
+            mesh.userData.audio.play();
         });
+    }
+
+    validateAudioMesh(mesh){
+        if (!(mesh instanceof THREE.Mesh) || !mesh.userData.audio) 
+            throw new Error('Argument must be a THREE.Mesh with audio object attached');
+    }
+
+    getAnalyser(mesh) {
+        this.validateAudioMesh(mesh);
+        return mesh.userData.analyser;
+    }
+
+    setMeshVolume(mesh, volume) {
+        this.validateAudioMesh(mesh);
+        mesh.userData.audio.setVolume(volume);
+    }
+
+    getMeshVolume(mesh) {
+        this.validateAudioMesh(mesh);
+        return mesh.userData.audio.getVolume();
+    }
+
+    getAudioAnalyser(mesh) {
+        this.validateAudioMesh(mesh);
+        if (!mesh.userData.analyser) throw new Error('No analyser found for mesh');
+        return mesh.userData.analyser;
+    }
+
+    stopAudio(mesh) {
+        this.validateAudioMesh(mesh);
+        mesh.userData.audio.stop();
+    }
+
+    playAudio(mesh) {
+        this.validateAudioMesh(mesh);
+        mesh.userData.audio.play();
+    }
+
+    pauseAudio(mesh) {
+        this.validateAudioMesh(mesh);
+        mesh.userData.audio.pause();
     }
 }
