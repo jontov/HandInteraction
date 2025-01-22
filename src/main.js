@@ -256,22 +256,26 @@ InstructionSystem.queries = {
 const world = new World();
 const clock = new THREE.Clock();
 let camera, scene, renderer;
+// controllers
+let controller1, controller2;
+let hand1, hand2;
+let controllerGrip1, controllerGrip2;
 
 init();
 
 function init()
 {
-// Scene, Camera
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(
+    // Scene, Camera
+     scene = new THREE.Scene();
+     camera = new THREE.PerspectiveCamera(
         60,
         window.innerWidth / window.innerHeight,
         0.1,
         10000); //near needs to stay at 0.1, else hands are not visible
     camera.position.z = 5;
 
-// Renderer
-    let renderer = new THREE.WebGLRenderer({antialias: true});
+    // Renderer
+    renderer = new THREE.WebGLRenderer({antialias: true});
 
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x292929, 1);
@@ -285,18 +289,14 @@ function init()
     renderer.xr.enabled = true; //enable xr rendering
     renderer.setAnimationLoop(render) // needed so it works in VR
 
-//controls
+    //controls
     let container = document.createElement('div');
     document.body.appendChild(container);
     let controls = new OrbitControls(camera, container);
     controls.target.set(0, 1.6, 0);
     controls.update();
 
-// controllers
-    let controller1, controller2;
-    let hand1, hand2;
-    let controllerGrip1, controllerGrip2;
-
+    // controllers
     controller1 = renderer.xr.getController(0);
     scene.add(controller1);
 
@@ -306,7 +306,7 @@ function init()
     const controllerModelFactory = new XRControllerModelFactory();
     const handModelFactory = new XRHandModelFactory();
 
-// Hand 1
+    // Hand 1
     controllerGrip1 = renderer.xr.getControllerGrip(0);
     controllerGrip1.add(controllerModelFactory.createControllerModel(controllerGrip1));
     scene.add(controllerGrip1);
@@ -317,7 +317,7 @@ function init()
     hand1.add( handPointer1 );
     scene.add(hand1);
 
-// Hand 2
+    // Hand 2
     controllerGrip2 = renderer.xr.getControllerGrip(1);
     controllerGrip2.add(controllerModelFactory.createControllerModel(controllerGrip2));
     scene.add(controllerGrip2);
@@ -328,9 +328,17 @@ function init()
     hand2.add( handPointer2 );
     scene.add(hand2);
 
+    const geometry = new THREE.BufferGeometry().setFromPoints( [ new THREE.Vector3( 0, 0, 0 ), new THREE.Vector3( 0, 0, - 1 ) ] );
+
+    const line = new THREE.Line( geometry );
+    line.name = 'line';
+    line.scale.z = 5;
+
+    controller1.add( line.clone() );
+    controller2.add( line.clone() );
 
 
-// Ground for sphere, later to be replaced with tracked hand
+    // Ground for sphere, later to be replaced with tracked hand
     let groundMat = new THREE.MeshPhongMaterial({color: "#584519"});
     let ground = new THREE.Mesh(
         new THREE.CylinderGeometry(1.3, 1.3, 0.2),
@@ -339,19 +347,18 @@ function init()
     ground.receiveShadow = true;
     scene.add(ground);
 
-
-
-
-
+    //world init
     world
         .registerComponent( Object3D )
         .registerComponent( Intersectable )
         .registerComponent( HandsInstructionText )
-        .registerComponent( Draggable );
+        .registerComponent( Draggable )
+        .registerComponent( Button );
 
     world
         .registerSystem( InstructionSystem, { controllers: [ controllerGrip1, controllerGrip2 ] } )
         .registerSystem( DraggableSystem )
+        .registerSystem( ButtonSystem )
         .registerSystem( HandRaySystem, { handPointers: [ handPointer1, handPointer2 ] } );
 
     // Simple sphere
@@ -387,3 +394,5 @@ function render() {
     world.execute( delta, elapsedTime );
     renderer.render(scene, camera);
 }
+console.log('Hand 1 Pointer Position: ', handPointer1.position);
+console.log('Hand 2 Pointer Position: ', handPointer2.position);
