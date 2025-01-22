@@ -20,19 +20,18 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // Simple sphere
 let sphereMat = new THREE.MeshPhongMaterial({ color: "#48AEA2"});
 let sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.5, 32, 16),
+    new THREE.SphereGeometry(0.2, 32, 16),
     sphereMat);
 sphere.castShadow = true;
 scene.add(sphere); // sphere sits at (0,0,0)
 
-// Ground for sphere, later to be replaced with tracked hand
-let groundMat = new THREE.MeshPhongMaterial({ color: "#584519"});
-let ground = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.3, 1.3,0.2),
-    groundMat);
-ground.position.set(0,-0.8,0); // ground slightly under sphere to make sphere appear floating
-ground.receiveShadow = true;
-scene.add(ground);
+// Box as room
+let room = new THREE.Mesh(
+    new THREE.BoxGeometry(7,4.5,8).toNonIndexed(), // 1 equals one meter
+    new THREE.MeshPhongMaterial({ color: "#232323", side: THREE.BackSide }),
+);
+room.receiveShadow = true;
+scene.add(room);
 
 // Lights
 const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
@@ -56,12 +55,9 @@ function onMouseMove(event) {
 }
 window.addEventListener('mousemove', onMouseMove, false);
 
-// Check if mouse coordinates are within sphere
-let mouseOverSphere = ((mouse.x - sphere.position.x - 0.4) * (mouse.x - sphere.position.x + 0.4) <= 0
-        && (mouse.y - sphere.position.y - 0.4) * (mouse.y - sphere.position.x + 0.4) <= 0); // somehow always true?
-
 // Check if mouse is clicked
 let moveSphere = false;
+let mouseOverSphere = true;
 document.addEventListener('mousedown', function(event) {
     switch (event.button) {
         case 0: // left mouse button
@@ -84,6 +80,10 @@ function render() {
 
         sphere.scale.set(scale, scale, scale);
     }
+
+    // Check if mouse coordinates are within sphere
+    mouseOverSphere = ((mouse.x - sphere.position.x - 0.2) * (mouse.x - sphere.position.x + 0.2) <= 0
+        && (mouse.y - sphere.position.y - 0.2) * (mouse.y - sphere.position.x + 0.2) <= 0);
 
     // Move sphere with mouse
     raycaster.setFromCamera(mouse, camera);
