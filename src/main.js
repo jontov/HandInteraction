@@ -64,55 +64,7 @@ DraggableSystem.queries = {
     }
 };
 
-class Button extends Component { }
 
-Button.schema = {
-    // button states: [none, hovered, pressed]
-    currState: { type: Types.String, default: 'none' },
-    prevState: { type: Types.String, default: 'none' },
-    action: { type: Types.Ref, default: () => { } }
-};
-
-class ButtonSystem extends System {
-
-    execute( /*delta, time*/ ) {
-
-        this.queries.buttons.results.forEach( entity => {
-
-            const button = entity.getMutableComponent( Button );
-            const buttonMesh = entity.getComponent( Object3D ).object;
-            if ( button.currState == 'none' ) {
-
-                buttonMesh.scale.set( 1, 1, 1 );
-
-            } else {
-
-                buttonMesh.scale.set( 1.1, 1.1, 1.1 );
-
-            }
-
-            if ( button.currState == 'pressed' && button.prevState != 'pressed' ) {
-
-                button.action();
-
-            }
-
-            // preserve prevState, clear currState
-            // HandRaySystem will update currState
-            button.prevState = button.currState;
-            button.currState = 'none';
-
-        } );
-
-    }
-
-}
-
-ButtonSystem.queries = {
-    buttons: {
-        components: [ Button ]
-    }
-};
 
 class Intersectable extends TagComponent { }
 
@@ -149,20 +101,6 @@ class HandRaySystem extends System {
             if ( distance ) {
 
                 hp.setCursor( distance );
-                if ( intersectingEntity.hasComponent( Button ) ) {
-
-                    const button = intersectingEntity.getMutableComponent( Button );
-                    if ( hp.isPinched() ) {
-
-                        button.currState = 'pressed';
-
-                    } else if ( button.currState != 'pressed' ) {
-
-                        button.currState = 'hovered';
-
-                    }
-
-                }
 
                 if ( intersectingEntity.hasComponent( Draggable ) ) {
 
@@ -212,45 +150,6 @@ HandRaySystem.queries = {
     }
 };
 
-class HandsInstructionText extends TagComponent { }
-
-class InstructionSystem extends System {
-
-    init( attributes ) {
-
-        this.controllers = attributes.controllers;
-
-    }
-
-    execute( /*delta, time*/ ) {
-
-        let visible = false;
-        this.controllers.forEach( controller => {
-
-            if ( controller.visible ) {
-
-                visible = true;
-
-            }
-
-        } );
-
-        this.queries.instructionTexts.results.forEach( entity => {
-
-            const object = entity.getComponent( Object3D ).object;
-            object.visible = visible;
-
-        } );
-
-    }
-
-}
-
-InstructionSystem.queries = {
-    instructionTexts: {
-        components: [ HandsInstructionText ]
-    }
-};
 
 //initialize
 const world = new World();
@@ -328,15 +227,6 @@ function init()
     hand2.add( handPointer2 );
     scene.add(hand2);
 
-    const geometry = new THREE.BufferGeometry().setFromPoints( [ new THREE.Vector3( 0, 0, 0 ), new THREE.Vector3( 0, 0, - 1 ) ] );
-
-    const line = new THREE.Line( geometry );
-    line.name = 'line';
-    line.scale.z = 5;
-
-    controller1.add( line.clone() );
-    controller2.add( line.clone() );
-
 
     // Ground for sphere, later to be replaced with tracked hand
     let groundMat = new THREE.MeshPhongMaterial({color: "#584519"});
@@ -351,14 +241,9 @@ function init()
     world
         .registerComponent( Object3D )
         .registerComponent( Intersectable )
-        .registerComponent( HandsInstructionText )
         .registerComponent( Draggable )
-        .registerComponent( Button );
-
     world
-        .registerSystem( InstructionSystem, { controllers: [ controllerGrip1, controllerGrip2 ] } )
         .registerSystem( DraggableSystem )
-        .registerSystem( ButtonSystem )
         .registerSystem( HandRaySystem, { handPointers: [ handPointer1, handPointer2 ] } );
 
     // Simple sphere
@@ -394,5 +279,3 @@ function render() {
     world.execute( delta, elapsedTime );
     renderer.render(scene, camera);
 }
-console.log('Hand 1 Pointer Position: ', handPointer1.position);
-console.log('Hand 2 Pointer Position: ', handPointer2.position);
