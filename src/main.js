@@ -244,6 +244,7 @@ function init()
         new THREE.SphereGeometry(0.2, 32, 16),
         sphereMat);
     sphere.castShadow = true;
+    sphere.position.set(0,2,0);
     scene.add(sphere); // sphere sits at (0,0,0)
 
     // Box as room
@@ -252,19 +253,20 @@ function init()
         new THREE.MeshPhongMaterial({ color: "#232323", side: THREE.BackSide }),
     );
     room.receiveShadow = true;
+    room.position.set(0,2,0);
     scene.add(room);
     let whiteWall = new THREE.Mesh(
         new THREE.PlaneGeometry(6,4.5),
         new THREE.MeshBasicMaterial({color: "#afafaf"}),
     );
-    whiteWall.position.set(1,0,-3.99);
+    whiteWall.position.set(1,2,-3.99);
     scene.add(whiteWall);
     let greyWall = new THREE.Mesh(
         new THREE.PlaneGeometry(8,4.5),
         new THREE.MeshBasicMaterial({color: "#646464"}),
     );
     greyWall.rotateY(Math.PI / 180 * 90);
-    greyWall.position.set(-3.49,0,0);
+    greyWall.position.set(-3.49,2,0);
     scene.add(greyWall);
 
     camera.add( listener );
