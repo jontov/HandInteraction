@@ -1,107 +1,282 @@
 import * as THREE from 'three';
-import {AudioManager} from "./audioManager";
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
+import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 
-// Scene, Camera
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(
-    60,
-    window.innerWidth / window.innerHeight,
-    1,
-    10000);
-camera.position.z = 5;
+//handinteraction
+import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
 
-// Renderer
-const renderer = new THREE.WebGLRenderer();
-renderer.setSize( window.innerWidth, window.innerHeight );
-renderer.setClearColor(0x292929, 1);
-document.body.appendChild( renderer.domElement );
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+class Object3D extends Component { }
 
-// Simple sphere
-let sphereMat = new THREE.MeshPhongMaterial({ color: "#48AEA2"});
-let sphere = new THREE.Mesh(
-    new THREE.SphereGeometry(0.5, 32, 16),
-    sphereMat);
-sphere.castShadow = true;
-scene.add(sphere); // sphere sits at (0,0,0)
+Object3D.schema = {
+    object: { type: Types.Ref }
+};
 
-// Ground for sphere, later to be replaced with tracked hand
-let groundMat = new THREE.MeshPhongMaterial({ color: "#584519"});
-let ground = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.3, 1.3,0.2),
-    groundMat);
-ground.position.set(0,-0.8,0); // ground slightly under sphere to make sphere appear floating
-ground.receiveShadow = true;
-scene.add(ground);
+class Draggable extends Component { }
 
-// Lights
-const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
-scene.add(ambiLight);
-const dirLight = new THREE.DirectionalLight("#F8F9F3",6);
-scene.add(dirLight); // directional light to imitate a light bulb at the ceiling
-dirLight.position.set(-2,7,3);
-dirLight.target = sphere;
-dirLight.castShadow = true;
-const pointLight = new THREE.PointLight("#F7EACC", 9);
-pointLight.position.set(0,0,0);
-scene.add(pointLight); // point light to make sphere to emit light
+Draggable.schema = {
+    // draggable states: [detached, hovered, to-be-attached, attached, to-be-detached]
+    state: { type: Types.String, default: 'none' },
+    originalParent: { type: Types.Ref, default: null },
+    attachedPointer: { type: Types.Ref, default: null }
+};
 
-// Update mouse position with movement
-const mouse = {x: 0, y: 0}
-function onMouseMove(event) {
-    // Calculate mouse position in normalized device coordinates,
-    // (-1 to +1) for both components
-    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = - (event.clientY / window.innerHeight) * 2 + 1;
-}
-window.addEventListener('mousemove', onMouseMove, false);
+class DraggableSystem extends System {
 
-// Check if mouse coordinates are within sphere
-let mouseOverSphere = ((mouse.x - sphere.position.x - 0.4) * (mouse.x - sphere.position.x + 0.4) <= 0
-        && (mouse.y - sphere.position.y - 0.4) * (mouse.y - sphere.position.x + 0.4) <= 0); // somehow always true?
+    execute( /*delta, time*/ ) {
 
-// Check if mouse is clicked
-let moveSphere = false;
-document.addEventListener('mousedown', function(event) {
-    switch (event.button) {
-        case 0: // left mouse button
-            if ( mouseOverSphere ) { moveSphere = !moveSphere; }
-            break;
-        default:
-            break;
+        this.queries.draggable.results.forEach( entity => {
+
+            const draggable = entity.getMutableComponent( Draggable );
+            const object = entity.getComponent( Object3D ).object;
+            if ( draggable.originalParent == null ) {
+
+                draggable.originalParent = object.parent;
+
+            }
+
+            switch ( draggable.state ) {
+
+                case 'to-be-attached':
+                    draggable.attachedPointer.children[ 0 ].attach( object );
+                    draggable.state = 'attached';
+                    break;
+                case 'to-be-detached':
+                    draggable.originalParent.attach( object );
+                    draggable.state = 'detached';
+                    break;
+                default:
+                    object.scale.set( 1, 1, 1 );
+                    object.material.color.set('#48AEA2');
+            }
+
+        } );
+
     }
-});
 
-const raycaster = new THREE.Raycaster();
+}
+
+DraggableSystem.queries = {
+    draggable: {
+        components: [ Draggable ]
+    }
+};
+
+
+
+class Intersectable extends TagComponent { }
+
+class HandRaySystem extends System {
+
+    init( attributes ) {
+
+        this.handPointers = attributes.handPointers;
+
+    }
+
+    execute( /*delta, time*/ ) {
+
+        this.handPointers.forEach( hp => {
+
+            let distance = null;
+            let intersectingEntity = null;
+            this.queries.intersectable.results.forEach( entity => {
+
+                const object = entity.getComponent( Object3D ).object;
+                const intersections = hp.intersectObject( object, false );
+                if ( intersections && intersections.length > 0 ) {
+
+                    if ( distance == null || intersections[ 0 ].distance < distance ) {
+
+                        distance = intersections[ 0 ].distance;
+                        intersectingEntity = entity;
+
+                    }
+
+                }
+
+            } );
+            if ( distance ) {
+
+                hp.setCursor( distance );
+
+                if ( intersectingEntity.hasComponent( Draggable ) ) {
+
+                    const draggable = intersectingEntity.getMutableComponent( Draggable );
+                    const object = intersectingEntity.getComponent( Object3D ).object;
+                    object.material.color.set('#EE0A0A');
+                    if ( hp.isPinched() ) {
+
+                        if ( ! hp.isAttached() && draggable.state != 'attached' ) {
+
+                            draggable.state = 'to-be-attached';
+                            draggable.attachedPointer = hp;
+                            hp.setAttached( true );
+
+                        }
+
+                    } else {
+
+                        if ( hp.isAttached() && draggable.state == 'attached' ) {
+
+                            draggable.state = 'to-be-detached';
+                            draggable.attachedPointer = null;
+                            hp.setAttached( false );
+
+                        }
+
+                    }
+
+                }
+
+            } else {
+
+                hp.setCursor( 1.5 );
+
+            }
+
+        } );
+
+    }
+
+}
+
+HandRaySystem.queries = {
+    intersectable: {
+        components: [ Intersectable ]
+    }
+};
+
+
+//initialize
+const world = new World();
+const clock = new THREE.Clock();
+let camera, scene, renderer;
+// controllers
+let controller1, controller2;
+let hand1, hand2;
+let controllerGrip1, controllerGrip2;
+
+init();
+
+function init()
+{
+    // Scene, Camera
+     scene = new THREE.Scene();
+     camera = new THREE.PerspectiveCamera(
+        60,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        10000); //near needs to stay at 0.1, else hands are not visible
+    camera.position.z = 5;
+
+    // Renderer
+    renderer = new THREE.WebGLRenderer({antialias: true});
+
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setClearColor(0x292929, 1);
+    document.body.appendChild(renderer.domElement);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const sessionInit = {
+        requiredFeatures: ['hand-tracking']
+    };
+    document.body.appendChild(VRButton.createButton(renderer, sessionInit));//adds a VR-button to scene
+    renderer.xr.enabled = true; //enable xr rendering
+    renderer.setAnimationLoop(render) // needed so it works in VR
+
+    //controls
+    let container = document.createElement('div');
+    document.body.appendChild(container);
+    let controls = new OrbitControls(camera, container);
+    controls.target.set(0, 1.6, 0);
+    controls.update();
+
+    // controllers
+    controller1 = renderer.xr.getController(0);
+    scene.add(controller1);
+
+    controller2 = renderer.xr.getController(1);
+    scene.add(controller2);
+
+    const controllerModelFactory = new XRControllerModelFactory();
+    const handModelFactory = new XRHandModelFactory();
+
+    // Hand 1
+    controllerGrip1 = renderer.xr.getControllerGrip(0);
+    controllerGrip1.add(controllerModelFactory.createControllerModel(controllerGrip1));
+    scene.add(controllerGrip1);
+
+    hand1 = renderer.xr.getHand(0);
+    hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
+    const handPointer1 = new OculusHandPointerModel( hand1, controller1 );
+    hand1.add( handPointer1 );
+    scene.add(hand1);
+
+    // Hand 2
+    controllerGrip2 = renderer.xr.getControllerGrip(1);
+    controllerGrip2.add(controllerModelFactory.createControllerModel(controllerGrip2));
+    scene.add(controllerGrip2);
+
+    hand2 = renderer.xr.getHand(1);
+    hand2.add(handModelFactory.createHandModel(hand2, 'mesh'));
+    const handPointer2 = new OculusHandPointerModel( hand2, controller2 );
+    hand2.add( handPointer2 );
+    scene.add(hand2);
+
+
+    // Ground for sphere, later to be replaced with tracked hand
+    let groundMat = new THREE.MeshPhongMaterial({color: "#584519"});
+    let ground = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.3, 1.3, 0.2),
+        groundMat);
+    ground.position.set(0, -0.8, 0); // ground slightly under sphere to make sphere appear floating
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    //world init
+    world
+        .registerComponent( Object3D )
+        .registerComponent( Intersectable )
+        .registerComponent( Draggable )
+    world
+        .registerSystem( DraggableSystem )
+        .registerSystem( HandRaySystem, { handPointers: [ handPointer1, handPointer2 ] } );
+
+    // Simple sphere
+    let sphereMat = new THREE.MeshPhongMaterial({color: "#48AEA2"});
+    let sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(0.5, 32, 16),
+        sphereMat);
+    sphere.castShadow = true;
+    scene.add(sphere); // sphere sits at (0,0,0)
+
+    const entity = world.createEntity();
+    entity.addComponent( Intersectable );
+    entity.addComponent( Object3D, { object: sphere } );
+    entity.addComponent( Draggable );
+
+    // Lights
+    const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
+    scene.add(ambiLight);
+    const dirLight = new THREE.DirectionalLight("#F8F9F3", 6);
+    scene.add(dirLight); // directional light to imitate a light bulb at the ceiling
+    dirLight.position.set(-2, 7, 3);
+    dirLight.target = sphere;
+    dirLight.castShadow = true;
+    const pointLight = new THREE.PointLight("#F7EACC", 9);
+    pointLight.position.set(0, 0, 0);
+    scene.add(pointLight); // point light to make sphere to emit light
+}
 
 function render() {
-    // animate mesh to audio frequency
-    let analyser = audioManager.getAnalyser(sphere);
-    if (analyser) {
-        const frequencyData = analyser.getFrequencyData();
-
-        const averageFrequency = frequencyData.reduce((acc, val) => acc + val, 0) / frequencyData.length;
-        const scale = 1 + averageFrequency / 256;
-
-        sphere.scale.set(scale, scale, scale);
-    } else {
-        sphere.scale.set(2, 1, 1);
-    }
-
-    // Move sphere with mouse
-    raycaster.setFromCamera(mouse, camera);
-    let source = new THREE.Vector3();
-    source.copy(raycaster.ray.direction);
-    source.multiplyScalar(6);
-    source.z = 0;
-    if ( moveSphere ) {
-        sphere.position.copy(source);
-        pointLight.position.copy(source);
-    }
-
+    const delta = clock.getDelta();
+    const elapsedTime = clock.elapsedTime;
+    renderer.xr.updateCamera( camera );
+    world.execute( delta, elapsedTime );
     renderer.render(scene, camera);
-    requestAnimationFrame(render);
 }
 
 // Positional audio
