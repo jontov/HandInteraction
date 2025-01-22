@@ -4,6 +4,252 @@ import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFa
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+//handinteraction
+import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
+
+class Object3D extends Component { }
+
+Object3D.schema = {
+    object: { type: Types.Ref }
+};
+
+class Button extends Component { }
+
+Button.schema = {
+    // button states: [none, hovered, pressed]
+    currState: { type: Types.String, default: 'none' },
+    prevState: { type: Types.String, default: 'none' },
+    action: { type: Types.Ref, default: () => { } }
+};
+
+class ButtonSystem extends System {
+
+    execute( /*delta, time*/ ) {
+
+        this.queries.buttons.results.forEach( entity => {
+
+            const button = entity.getMutableComponent( Button );
+            const buttonMesh = entity.getComponent( Object3D ).object;
+            if ( button.currState == 'none' ) {
+
+                buttonMesh.scale.set( 1, 1, 1 );
+
+            } else {
+
+                buttonMesh.scale.set( 1.1, 1.1, 1.1 );
+
+            }
+
+            if ( button.currState == 'pressed' && button.prevState != 'pressed' ) {
+
+                button.action();
+
+            }
+
+            // preserve prevState, clear currState
+            // HandRaySystem will update currState
+            button.prevState = button.currState;
+            button.currState = 'none';
+
+        } );
+
+    }
+
+}
+
+ButtonSystem.queries = {
+    buttons: {
+        components: [ Button ]
+    }
+};
+
+class Draggable extends Component { }
+
+Draggable.schema = {
+    // draggable states: [detached, hovered, to-be-attached, attached, to-be-detached]
+    state: { type: Types.String, default: 'none' },
+    originalParent: { type: Types.Ref, default: null },
+    attachedPointer: { type: Types.Ref, default: null }
+};
+
+class DraggableSystem extends System {
+
+    execute( /*delta, time*/ ) {
+
+        this.queries.draggable.results.forEach( entity => {
+
+            const draggable = entity.getMutableComponent( Draggable );
+            const object = entity.getComponent( Object3D ).object;
+            if ( draggable.originalParent == null ) {
+
+                draggable.originalParent = object.parent;
+
+            }
+
+            switch ( draggable.state ) {
+
+                case 'to-be-attached':
+                    draggable.attachedPointer.children[ 0 ].attach( object );
+                    draggable.state = 'attached';
+                    break;
+                case 'to-be-detached':
+                    draggable.originalParent.attach( object );
+                    draggable.state = 'detached';
+                    break;
+                default:
+                    object.scale.set( 1, 1, 1 );
+
+            }
+
+        } );
+
+    }
+
+}
+
+DraggableSystem.queries = {
+    draggable: {
+        components: [ Draggable ]
+    }
+};
+
+class Intersectable extends TagComponent { }
+
+class HandRaySystem extends System {
+
+    init( attributes ) {
+
+        this.handPointers = attributes.handPointers;
+
+    }
+
+    execute( /*delta, time*/ ) {
+
+        this.handPointers.forEach( hp => {
+
+            let distance = null;
+            let intersectingEntity = null;
+            this.queries.intersectable.results.forEach( entity => {
+
+                const object = entity.getComponent( Object3D ).object;
+                const intersections = hp.intersectObject( object, false );
+                if ( intersections && intersections.length > 0 ) {
+
+                    if ( distance == null || intersections[ 0 ].distance < distance ) {
+
+                        distance = intersections[ 0 ].distance;
+                        intersectingEntity = entity;
+
+                    }
+
+                }
+
+            } );
+            if ( distance ) {
+
+                hp.setCursor( distance );
+                if ( intersectingEntity.hasComponent( Button ) ) {
+
+                    const button = intersectingEntity.getMutableComponent( Button );
+                    if ( hp.isPinched() ) {
+
+                        button.currState = 'pressed';
+
+                    } else if ( button.currState != 'pressed' ) {
+
+                        button.currState = 'hovered';
+
+                    }
+
+                }
+
+                if ( intersectingEntity.hasComponent( Draggable ) ) {
+
+                    const draggable = intersectingEntity.getMutableComponent( Draggable );
+                    const object = intersectingEntity.getComponent( Object3D ).object;
+                    object.scale.set( 1.1, 1.1, 1.1 );
+                    if ( hp.isPinched() ) {
+
+                        if ( ! hp.isAttached() && draggable.state != 'attached' ) {
+
+                            draggable.state = 'to-be-attached';
+                            draggable.attachedPointer = hp;
+                            hp.setAttached( true );
+
+                        }
+
+                    } else {
+
+                        if ( hp.isAttached() && draggable.state == 'attached' ) {
+
+                            console.log( 'hello' );
+                            draggable.state = 'to-be-detached';
+                            draggable.attachedPointer = null;
+                            hp.setAttached( false );
+
+                        }
+
+                    }
+
+                }
+
+            } else {
+
+                hp.setCursor( 1.5 );
+
+            }
+
+        } );
+
+    }
+
+}
+
+HandRaySystem.queries = {
+    intersectable: {
+        components: [ Intersectable ]
+    }
+};
+
+class HandsInstructionText extends TagComponent { }
+
+class InstructionSystem extends System {
+
+    init( attributes ) {
+
+        this.controllers = attributes.controllers;
+
+    }
+
+    execute( /*delta, time*/ ) {
+
+        let visible = false;
+        this.controllers.forEach( controller => {
+
+            if ( controller.visible ) {
+
+                visible = true;
+
+            }
+
+        } );
+
+        this.queries.instructionTexts.results.forEach( entity => {
+
+            const object = entity.getComponent( Object3D ).object;
+            object.visible = visible;
+
+        } );
+
+    }
+
+}
+
+InstructionSystem.queries = {
+    instructionTexts: {
+        components: [ HandsInstructionText ]
+    }
+};
 // Scene, Camera
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(
@@ -12,7 +258,6 @@ const camera = new THREE.PerspectiveCamera(
     0.1,
     10000); //near needs to stay at 0.1, else hands are not visible
 camera.position.z = 5;
-camera.position.y = 5;
 
 // Renderer
 const renderer = new THREE.WebGLRenderer( {antialias: true} );
@@ -96,6 +341,18 @@ dirLight.castShadow = true;
 const pointLight = new THREE.PointLight("#F7EACC", 9);
 pointLight.position.set(0,0,0);
 scene.add(pointLight); // point light to make sphere to emit light
+
+
+const geometry = new THREE.BufferGeometry().setFromPoints( [ new THREE.Vector3( 0, 0, 0 ), new THREE.Vector3( 0, 0, - 1 ) ] );
+
+const line = new THREE.Line( geometry );
+line.name = 'line';
+line.scale.z = 5;
+
+controller1.add( line.clone() );
+controller2.add( line.clone() );
+
+controller1.get(line).position
 
 function render() {
     renderer.render(scene, camera);
