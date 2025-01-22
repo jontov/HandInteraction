@@ -257,7 +257,7 @@ function init()
         new THREE.PlaneGeometry(6,4.5),
         new THREE.MeshBasicMaterial({color: "#afafaf"}),
     );
-    whiteWall.position.set(1,0,-4);
+    whiteWall.position.set(1,0,-3.99);
     scene.add(whiteWall);
     let greyWall = new THREE.Mesh(
         new THREE.PlaneGeometry(8,4.5),
