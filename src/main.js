@@ -338,6 +338,10 @@ function init()
 }
 
 function render() {
+    const delta = clock.getDelta();
+    const elapsedTime = clock.elapsedTime;
+    renderer.xr.updateCamera( camera );
+    world.execute( delta, elapsedTime );
     renderer.render(scene, camera);
 }
 
