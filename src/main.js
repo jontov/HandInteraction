@@ -229,16 +229,6 @@ function init()
     hand2.add( handPointer2 );
     scene.add(hand2);
 
-
-    // Ground for sphere, later to be replaced with tracked hand
-    let groundMat = new THREE.MeshPhongMaterial({color: "#584519"});
-    let ground = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.3, 1.3, 0.2),
-        groundMat);
-    ground.position.set(0, -0.8, 0); // ground slightly under sphere to make sphere appear floating
-    ground.receiveShadow = true;
-    scene.add(ground);
-
     //world init
     world
         .registerComponent( Object3D )
@@ -251,10 +241,31 @@ function init()
     // Simple sphere
     let sphereMat = new THREE.MeshPhongMaterial({color: "#48AEA2"});
     let sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.5, 32, 16),
+        new THREE.SphereGeometry(0.2, 32, 16),
         sphereMat);
     sphere.castShadow = true;
     scene.add(sphere); // sphere sits at (0,0,0)
+
+    // Box as room
+    let room = new THREE.Mesh(
+        new THREE.BoxGeometry(7,4.5,8), // 1 equals one meter
+        new THREE.MeshPhongMaterial({ color: "#232323", side: THREE.BackSide }),
+    );
+    room.receiveShadow = true;
+    scene.add(room);
+    let whiteWall = new THREE.Mesh(
+        new THREE.PlaneGeometry(6,4.5),
+        new THREE.MeshBasicMaterial({color: "#afafaf"}),
+    );
+    whiteWall.position.set(1,0,-4);
+    scene.add(whiteWall);
+    let greyWall = new THREE.Mesh(
+        new THREE.PlaneGeometry(8,4.5),
+        new THREE.MeshBasicMaterial({color: "#646464"}),
+    );
+    greyWall.rotateY(Math.PI / 180 * 90);
+    greyWall.position.set(-3.49,0,0);
+    scene.add(greyWall);
 
     camera.add( listener );
     audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
