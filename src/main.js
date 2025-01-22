@@ -64,6 +64,56 @@ DraggableSystem.queries = {
     }
 };
 
+class Button extends Component { }
+
+Button.schema = {
+    // button states: [none, hovered, pressed]
+    currState: { type: Types.String, default: 'none' },
+    prevState: { type: Types.String, default: 'none' },
+    action: { type: Types.Ref, default: () => { } }
+};
+
+class ButtonSystem extends System {
+
+    execute( /*delta, time*/ ) {
+
+        this.queries.buttons.results.forEach( entity => {
+
+            const button = entity.getMutableComponent( Button );
+            const buttonMesh = entity.getComponent( Object3D ).object;
+            if ( button.currState == 'none' ) {
+
+                buttonMesh.scale.set( 1, 1, 1 );
+
+            } else {
+
+                buttonMesh.scale.set( 1.1, 1.1, 1.1 );
+
+            }
+
+            if ( button.currState == 'pressed' && button.prevState != 'pressed' ) {
+
+                button.action();
+
+            }
+
+            // preserve prevState, clear currState
+            // HandRaySystem will update currState
+            button.prevState = button.currState;
+            button.currState = 'none';
+
+        } );
+
+    }
+
+}
+
+ButtonSystem.queries = {
+    buttons: {
+        components: [ Button ]
+    }
+};
+
 class Intersectable extends TagComponent { }
 
 class HandRaySystem extends System {
@@ -221,7 +271,7 @@ function init()
     camera.position.z = 5;
 
 // Renderer
-    const renderer = new THREE.WebGLRenderer({antialias: true});
+    let renderer = new THREE.WebGLRenderer({antialias: true});
 
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setClearColor(0x292929, 1);
@@ -233,6 +283,7 @@ function init()
     };
     document.body.appendChild(VRButton.createButton(renderer, sessionInit));//adds a VR-button to scene
     renderer.xr.enabled = true; //enable xr rendering
+    renderer.setAnimationLoop(render) // needed so it works in VR
 
 //controls
     let container = document.createElement('div');
@@ -263,7 +314,7 @@ function init()
     hand1 = renderer.xr.getHand(0);
     hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
     const handPointer1 = new OculusHandPointerModel( hand1, controller2 );
-    hand1.add( handPointer2 );
+    hand1.add( handPointer1 );
     scene.add(hand1);
 
 // Hand 2
@@ -288,29 +339,9 @@ function init()
     ground.receiveShadow = true;
     scene.add(ground);
 
-// Lights
-    const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
-    scene.add(ambiLight);
-    const dirLight = new THREE.DirectionalLight("#F8F9F3", 6);
-    scene.add(dirLight); // directional light to imitate a light bulb at the ceiling
-    dirLight.position.set(-2, 7, 3);
-    dirLight.target = sphere;
-    dirLight.castShadow = true;
-    const pointLight = new THREE.PointLight("#F7EACC", 9);
-    pointLight.position.set(0, 0, 0);
-    scene.add(pointLight); // point light to make sphere to emit light
 
-    //line to visualize pointing direction
-    const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 0, -1)]);
 
-    const line = new THREE.Line(geometry);
-    line.name = 'line';
-    line.scale.z = 5;
 
-    controller1.add(line.clone());
-    controller2.add(line.clone());
-
-    controller1.get(line).position
 
     world
         .registerComponent( Object3D )
@@ -335,6 +366,18 @@ function init()
     entity.addComponent( Intersectable );
     entity.addComponent( Object3D, { object: sphere } );
     entity.addComponent( Draggable );
+
+    // Lights
+    const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
+    scene.add(ambiLight);
+    const dirLight = new THREE.DirectionalLight("#F8F9F3", 6);
+    scene.add(dirLight); // directional light to imitate a light bulb at the ceiling
+    dirLight.position.set(-2, 7, 3);
+    dirLight.target = sphere;
+    dirLight.castShadow = true;
+    const pointLight = new THREE.PointLight("#F7EACC", 9);
+    pointLight.position.set(0, 0, 0);
+    scene.add(pointLight); // point light to make sphere to emit light
 }
 
 function render() {
@@ -344,5 +387,3 @@ function render() {
     world.execute( delta, elapsedTime );
     renderer.render(scene, camera);
 }
-
-renderer.setAnimationLoop(render) // needed so it works in VR
