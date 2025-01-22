@@ -14,56 +14,6 @@ Object3D.schema = {
     object: { type: Types.Ref }
 };
 
-class Button extends Component { }
-
-Button.schema = {
-    // button states: [none, hovered, pressed]
-    currState: { type: Types.String, default: 'none' },
-    prevState: { type: Types.String, default: 'none' },
-    action: { type: Types.Ref, default: () => { } }
-};
-
-class ButtonSystem extends System {
-
-    execute( /*delta, time*/ ) {
-
-        this.queries.buttons.results.forEach( entity => {
-
-            const button = entity.getMutableComponent( Button );
-            const buttonMesh = entity.getComponent( Object3D ).object;
-            if ( button.currState == 'none' ) {
-
-                buttonMesh.scale.set( 1, 1, 1 );
-
-            } else {
-
-                buttonMesh.scale.set( 1.1, 1.1, 1.1 );
-
-            }
-
-            if ( button.currState == 'pressed' && button.prevState != 'pressed' ) {
-
-                button.action();
-
-            }
-
-            // preserve prevState, clear currState
-            // HandRaySystem will update currState
-            button.prevState = button.currState;
-            button.currState = 'none';
-
-        } );
-
-    }
-
-}
-
-ButtonSystem.queries = {
-    buttons: {
-        components: [ Button ]
-    }
-};
-
 class Draggable extends Component { }
 
 Draggable.schema = {
