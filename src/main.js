@@ -49,7 +49,7 @@ class DraggableSystem extends System {
                     break;
                 default:
                     object.scale.set( 1, 1, 1 );
-
+                    object.material.color.set('#48AEA2');
             }
 
         } );
@@ -106,7 +106,7 @@ class HandRaySystem extends System {
 
                     const draggable = intersectingEntity.getMutableComponent( Draggable );
                     const object = intersectingEntity.getComponent( Object3D ).object;
-                    object.scale.set( 1.1, 1.1, 1.1 );
+                    object.material.color.set('#EE0A0A');
                     if ( hp.isPinched() ) {
 
                         if ( ! hp.isAttached() && draggable.state != 'attached' ) {
@@ -121,7 +121,6 @@ class HandRaySystem extends System {
 
                         if ( hp.isAttached() && draggable.state == 'attached' ) {
 
-                            console.log( 'hello' );
                             draggable.state = 'to-be-detached';
                             draggable.attachedPointer = null;
                             hp.setAttached( false );
