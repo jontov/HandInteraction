@@ -27,11 +27,24 @@ scene.add(sphere); // sphere sits at (0,0,0)
 
 // Box as room
 let room = new THREE.Mesh(
-    new THREE.BoxGeometry(7,4.5,8).toNonIndexed(), // 1 equals one meter
+    new THREE.BoxGeometry(7,4.5,8), // 1 equals one meter
     new THREE.MeshPhongMaterial({ color: "#232323", side: THREE.BackSide }),
 );
 room.receiveShadow = true;
 scene.add(room);
+let whiteWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(6,4.5),
+    new THREE.MeshBasicMaterial({color: "#afafaf"}),
+);
+whiteWall.position.set(1,0,-4);
+scene.add(whiteWall);
+let greyWall = new THREE.Mesh(
+    new THREE.PlaneGeometry(8,4.5),
+    new THREE.MeshBasicMaterial({color: "#646464"}),
+);
+greyWall.rotateY(Math.PI / 180 * 90);
+greyWall.position.set(-3.49,0,0);
+scene.add(greyWall);
 
 // Lights
 const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
