@@ -1,10 +1,9 @@
 {
-  "name": "wise25-spatialmedia-handinteraction",
-  "version": "1.0.0",
-  "dependencies": {
-    "three": "^0.171.0"
-  },
   "devDependencies": {
-    "vite": "^6.0.3"
+    "@vitejs/plugin-basic-ssl": "^1.2.0"
+  },
+  "dependencies": {
+    "ecsy": "^0.4.2",
+    "three": "^0.172.0"
   }
 }
