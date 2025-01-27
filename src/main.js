@@ -60,8 +60,8 @@ function init()
 
     // World with sphere
     world = HandManager.createWorld(
-        hands.children.find(child => child.type === 'handPointer1'), // working?
-        hands.children.find(child => child.type === 'handPointer2'),
+        hands.getObjectByName('handPointer1'),  // Hand pointer 1
+        hands.getObjectByName('handPointer2'),  // Hand pointer 2
         sphere
     )
 

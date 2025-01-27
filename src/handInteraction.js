@@ -4,9 +4,14 @@ import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
 
+
 export class HandManager {
+
     static createWorld(handPointer1, handPointer2, object) {
-        let world = new World();
+        let world;
+        console.log(handPointer1)
+        console.log(handPointer2)
+        world = new World();
         world
             .registerComponent( Object3D )
             .registerComponent( Intersectable )
@@ -47,6 +52,7 @@ export class HandManager {
         hand1 = renderer.xr.getHand(0);
         hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
         const handPointer1 = new OculusHandPointerModel( hand1, controller1 );
+        handPointer1.name = 'handPointer1'
         hand1.add( handPointer1 );
         hands.add(hand1);
 
@@ -58,8 +64,11 @@ export class HandManager {
         hand2 = renderer.xr.getHand(1);
         hand2.add(handModelFactory.createHandModel(hand2, 'mesh'));
         const handPointer2 = new OculusHandPointerModel( hand2, controller2 );
+        handPointer2.name = 'handPointer2'
         hand2.add( handPointer2 );
         hands.add(hand2);
+        console.log(handPointer1)
+        console.log(handPointer2)
 
         return hands
     }
@@ -130,6 +139,8 @@ class HandRaySystem extends System {
     init( attributes ) {
 
         this.handPointers = attributes.handPointers;
+        console.log('handray init log:', this.handPointers)
+
 
     }
 
