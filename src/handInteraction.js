@@ -166,7 +166,7 @@ class HandRaySystem extends System {
                     object.material.color.set('#EE0A0A');
                     if ( hp.isPinched() ) {
 
-                        if ( ! hp.isAttached() && draggable.state != 'attached' ) {
+                        if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
 
                             draggable.state = 'to-be-attached';
                             draggable.attachedPointer = hp;
@@ -176,7 +176,7 @@ class HandRaySystem extends System {
 
                     } else {
 
-                        if ( hp.isAttached() && draggable.state == 'attached' ) {
+                        if ( hp.isAttached() && draggable.state === 'attached' ) {
 
                             draggable.state = 'to-be-detached';
                             draggable.attachedPointer = null;
