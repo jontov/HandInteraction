@@ -6,6 +6,67 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
 
+export class HandManager {
+    static createWorld(handPointer1, handPointer2, object) {
+        let world = new World();
+        world
+            .registerComponent( Object3D )
+            .registerComponent( Intersectable )
+            .registerComponent( Draggable )
+        world
+            .registerSystem( DraggableSystem )
+            .registerSystem( HandRaySystem, { handPointers: [ handPointer1, handPointer2 ] } );
+
+        // Sphere as Entity
+        const entity = world.createEntity();
+        entity.addComponent( Intersectable );
+        entity.addComponent( Object3D, { object: object } );
+        entity.addComponent( Draggable );
+
+        return world
+    }
+
+    static createHands(renderer) {
+        let controller1, controller2;
+        let hand1, hand2;
+        let controllerGrip1, controllerGrip2;
+        let hands = new THREE.Group();
+        // controllers
+        controller1 = renderer.xr.getController(0);
+        hands.add(controller1);
+
+        controller2 = renderer.xr.getController(1);
+        hands.add(controller2);
+
+        const controllerModelFactory = new XRControllerModelFactory();
+        const handModelFactory = new XRHandModelFactory();
+
+        // Hand 1
+        controllerGrip1 = renderer.xr.getControllerGrip(0);
+        controllerGrip1.add(controllerModelFactory.createControllerModel(controllerGrip1));
+        hands.add(controllerGrip1);
+
+        hand1 = renderer.xr.getHand(0);
+        hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
+        const handPointer1 = new OculusHandPointerModel( hand1, controller1 );
+        hand1.add( handPointer1 );
+        hands.add(hand1);
+
+        // Hand 2
+        controllerGrip2 = renderer.xr.getControllerGrip(1);
+        controllerGrip2.add(controllerModelFactory.createControllerModel(controllerGrip2));
+        hands.add(controllerGrip2);
+
+        hand2 = renderer.xr.getHand(1);
+        hand2.add(handModelFactory.createHandModel(hand2, 'mesh'));
+        const handPointer2 = new OculusHandPointerModel( hand2, controller2 );
+        hand2.add( handPointer2 );
+        hands.add(hand2);
+
+        return hands
+    }
+}
+// Hand-Interaction class definitions
 class Object3D extends Component { }
 
 Object3D.schema = {
@@ -146,4 +207,7 @@ HandRaySystem.queries = {
         components: [ Intersectable ]
     }
 };
+
+
+
 
