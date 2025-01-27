@@ -5,6 +5,7 @@ import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { AudioManager } from './audioManager.js';
+import { ObjectManager } from './objectManager';
 
 //handinteraction
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
@@ -155,6 +156,7 @@ HandRaySystem.queries = {
 const world = new World();
 const clock = new THREE.Clock();
 const audioManager = new AudioManager();
+const objectManager = new ObjectManager();
 const listener = new THREE.AudioListener();
 let camera, scene, renderer;
 // controllers
@@ -239,35 +241,12 @@ function init()
         .registerSystem( HandRaySystem, { handPointers: [ handPointer1, handPointer2 ] } );
 
     // Simple sphere
-    let sphereMat = new THREE.MeshPhongMaterial({color: "#48AEA2"});
-    let sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 32, 16),
-        sphereMat);
-    sphere.castShadow = true;
-    sphere.position.set(0,2,0);
-    scene.add(sphere); // sphere sits at (0,0,0)
+    let sphere = objectManager.createSphere();
+    scene.add(sphere); // sphere sits at (0,2,0)
 
-    // Box as room
-    let room = new THREE.Mesh(
-        new THREE.BoxGeometry(7,4.5,8), // 1 equals one meter
-        new THREE.MeshPhongMaterial({ color: "#232323", side: THREE.BackSide }),
-    );
-    room.receiveShadow = true;
-    room.position.set(0,2,0);
+    // Room with two colored walls for orientation
+    let room = objectManager.createRoom();
     scene.add(room);
-    let whiteWall = new THREE.Mesh(
-        new THREE.PlaneGeometry(6,4.5),
-        new THREE.MeshBasicMaterial({color: "#afafaf"}),
-    );
-    whiteWall.position.set(1,2,-3.99);
-    scene.add(whiteWall);
-    let greyWall = new THREE.Mesh(
-        new THREE.PlaneGeometry(8,4.5),
-        new THREE.MeshBasicMaterial({color: "#646464"}),
-    );
-    greyWall.rotateY(Math.PI / 180 * 90);
-    greyWall.position.set(-3.49,2,0);
-    scene.add(greyWall);
 
     camera.add( listener );
     audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
@@ -276,18 +255,6 @@ function init()
     entity.addComponent( Intersectable );
     entity.addComponent( Object3D, { object: sphere } );
     entity.addComponent( Draggable );
-
-    // Lights
-    const ambiLight = new THREE.AmbientLight("#FAFBE3", 2);
-    scene.add(ambiLight);
-    const dirLight = new THREE.DirectionalLight("#F8F9F3", 6);
-    scene.add(dirLight); // directional light to imitate a light bulb at the ceiling
-    dirLight.position.set(-2, 7, 3);
-    dirLight.target = sphere;
-    dirLight.castShadow = true;
-    const pointLight = new THREE.PointLight("#F7EACC", 9);
-    pointLight.position.set(0, 0, 0);
-    scene.add(pointLight); // point light to make sphere to emit light
 }
 
 function render() {
