@@ -93,7 +93,7 @@ const clock = new THREE.Clock();
 const audioManager = new AudioManager();
 const listener = new THREE.AudioListener();
 let camera, scene, renderer;
-let controller1, controller2, hand1, hand2, controllerGrip1, controllerGrip2;
+let controller1, controller2, hand1, hand2;
 let pointLight;
 
 // Define color options for spheres
@@ -114,7 +114,7 @@ init();
 function init() {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 10000);
-    camera.position.z = 5;
+    camera.position.set(0, 3, 7);
 
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -128,7 +128,7 @@ function init() {
     renderer.setAnimationLoop(render);
 
     let controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 1.6, 0);
+    controls.target.set(0, 0, 0);
     controls.update();
 
     controller1 = renderer.xr.getController(0);
@@ -160,13 +160,21 @@ function init() {
     camera.add(listener);
 }
 
-// Create color balls
+// Create color balls around the center
 function createColorBalls() {
+    const distance = 2;
+    const positions = [
+        { x: distance, y: 0, z: 0 },  // Right
+        { x: -distance, y: 0, z: 0 }, // Left
+        { x: 0, y: 0, z: distance },  // Front
+        { x: 0, y: 0, z: -distance }  // Back
+    ];
+
     colors.forEach((colorData, index) => {
         let sphereGeometry = new THREE.SphereGeometry(0.2, 32, 32);
         let sphereMaterial = new THREE.MeshStandardMaterial({ color: colorData.color });
         let sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
-        sphere.position.set(index - 1.5, 1.5, -2);
+        sphere.position.set(positions[index].x, positions[index].y, positions[index].z);
         sphere.name = colorData.name;
         scene.add(sphere);
 
