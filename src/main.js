@@ -8,7 +8,7 @@ import { HandManager} from "./handInteraction";
 
 
 //initialize
-const world = new World();
+let world = new World();
 const clock = new THREE.Clock();
 const audioManager = new AudioManager();
 const objectManager = new ObjectManager();
@@ -59,7 +59,7 @@ function init()
     scene.add(sphere); // sphere sits at (0,2,0)
 
     // World with sphere
-    let world = HandManager.createWorld(
+    world = HandManager.createWorld(
         hands.children.find(child => child.type === 'handPointer1'), // working?
         hands.children.find(child => child.type === 'handPointer2'),
         sphere
