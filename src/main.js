@@ -15,6 +15,18 @@ const objectManager = new ObjectManager();
 const listener = new THREE.AudioListener();
 let camera, scene, renderer;
 
+// Define color options for spheres
+const colors = [
+    { color: "#FF0000", name: "red" },
+    { color: "#00FF00", name: "green" },
+    { color: "#0000FF", name: "blue" },
+    { color: "#FFFFFF", name: "white" }
+];
+
+// WebSocket setup
+const ws = new WebSocket("ws://localhost:9002");
+ws.onopen = () => { console.log("Connected to WebSocket server"); };
+
 init();
 
 function init()
@@ -58,6 +70,7 @@ function init()
     let sphere = objectManager.createSphere();
     scene.add(sphere); // sphere sits at (0,2,0)
 
+    createColorBalls();
 
     // Room with two colored walls for orientation
     let room = objectManager.createRoom();
@@ -74,6 +87,31 @@ function init()
     )
 }
 
+// Create color balls around the center
+function createColorBalls() {
+    const distance = 2;
+    const positions = [
+        { x: distance, y: 0, z: 0 },  // Right
+        { x: -distance, y: 0, z: 0 }, // Left
+        { x: 0, y: 0, z: distance },  // Front
+        { x: 0, y: 0, z: -distance }  // Back
+    ];
+
+    colors.forEach((colorData, index) => {
+        let sphereGeometry = new THREE.SphereGeometry(0.2, 32, 32);
+        let sphereMaterial = new THREE.MeshStandardMaterial({ color: colorData.color });
+        let sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+        sphere.position.set(positions[index].x, positions[index].y, positions[index].z);
+        sphere.name = colorData.name;
+        scene.add(sphere);
+
+        let entity = world.createEntity();
+        entity.addComponent(Object3D, { object: sphere })
+            .addComponent(Intersectable)
+            .addComponent(Draggable);
+    });
+}
+// Render function
 function render() {
     const delta = clock.getDelta();
     const elapsedTime = clock.elapsedTime;
