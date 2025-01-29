@@ -141,7 +141,11 @@ class HandRaySystem extends System {
 
         this.handPointers = attributes.handPointers;
         this.pinchStartTime = null;
-        this.holdPeriod = 500;
+        this.lastPressTime = null;
+        this.shortPressInterval = 200;
+        this.doublePressInterval = 400;
+        this.activeHand = null;
+        this.audioManager = new AudioManager();
         console.log('handray init log:', this.handPointers)
 
 
@@ -179,30 +183,39 @@ class HandRaySystem extends System {
                     const object = intersectingEntity.getComponent( Object3D ).object;
                     object.material.color.set('#EE0A0A');
                     if ( hp.isPinched() ) {
+                        if ( this.activeHand == null || this.activeHand === hp ) {
+                            this.activeHand = hp;
+                        }
                         // Start timer
                         if ( this.pinchStartTime == null ) {
-
                             this.pinchStartTime = Date.now();
+                        }
 
-                        } else if ( Date.now() - this.pinchStartTime > this.holdPeriod ) {
+                        if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
 
-                            if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
-
-                                draggable.state = 'to-be-attached';
-                                draggable.attachedPointer = hp;
-                                hp.setAttached( true );
-
-                            }
+                            draggable.state = 'to-be-attached';
+                            draggable.attachedPointer = hp;
+                            hp.setAttached( true );
 
                         }
 
 
                     } else {
-                        // reset timer
-                        if ( this.pinchStartTime != null && Date.now() - this.pinchStartTime < this.holdPeriod ) {
-                            // execute audiomanager select source function
-                            const audioManager = new AudioManager();
-                            audioManager.userSelectAudioSource(object).then(r => console.log(r));
+                        if(this.activeHand === hp){
+                            // reset timer
+                            if ( this.pinchStartTime != null && Date.now() - this.pinchStartTime < this.shortPressInterval ) {
+                                let currentTime = Date.now();
+                                if ( this.lastPressTime != null && currentTime - this.lastPressTime < this.doublePressInterval ) {
+                                    //double press
+                                    this.audioManager.cycleSource(object);
+                                    this.audioManager.playAudio(object);
+                                    this.lastPressTime = null;
+                                } else {
+                                    //single press
+                                    this.audioManager.playPauseAudio(object);
+                                }
+                                this.lastPressTime = currentTime;
+                            }
                         }
                         this.pinchStartTime = null;
 
@@ -214,6 +227,8 @@ class HandRaySystem extends System {
 
                         }
 
+                        this.activeHand = null;
+
                     }
 
                 }
@@ -221,6 +236,20 @@ class HandRaySystem extends System {
             } else {
 
                 hp.setCursor( 1.5 );
+
+                // ensure that the object is detached when not intersecting
+                this.queries.intersectable.results.forEach( entity => {
+
+                    const draggable = entity.getMutableComponent( Draggable );
+                    if ( hp.isAttached() && draggable.state === 'attached' ) {
+
+                        draggable.state = 'to-be-detached';
+                        draggable.attachedPointer = null;
+                        hp.setAttached( false );
+
+                    }
+
+                } );
 
             }
 
