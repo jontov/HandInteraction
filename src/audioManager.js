@@ -117,4 +117,24 @@ export class AudioManager {
         this.validateAudioMesh(mesh);
         mesh.userData.audio.pause();
     }
+
+    playPauseAudio(mesh) {
+        this.validateAudioMesh(mesh);
+        if (mesh.userData.audio.isPlaying) {
+            this.pauseAudio(mesh);
+        } else {
+            this.playAudio(mesh);
+        }
+    }
+
+    cycleSource(mesh) {
+        this.validateAudioMesh(mesh);
+        const sources = [
+            "/resources/sounds/funky-loop.wav",
+            "/resources/sounds/funky-guitar-loop.wav"
+        ];
+        const currentIndex = sources.indexOf(mesh.userData.src);
+        const nextIndex = (currentIndex + 1) % sources.length;
+        this.changeSrc(mesh, sources[nextIndex]);
+    }
 }
