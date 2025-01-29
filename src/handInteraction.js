@@ -200,9 +200,8 @@ class HandRaySystem extends System {
 
                         if ( hp.isAttached() && draggable.state === 'attached' ) {
                             // Send the color change event to the WebSocket server
-                            ws.send(JSON.stringify({ type: "color_change", color: object.name }));
+                            //ws.send(JSON.stringify({ type: "color_change", color: object.name }));
                             draggable.state = 'to-be-detached';
-
                             draggable.attachedPointer = null;
                             hp.setAttached( false );
 

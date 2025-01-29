@@ -24,9 +24,14 @@ const colors = [
 ];
 
 // WebSocket setup
-const ws = new WebSocket("ws://localhost:9002");
-ws.onopen = () => { console.log("Connected to WebSocket server"); };
+// const ws = new WebSocket("ws://localhost:9002");
+// ws.onopen = () => { console.log("Connected to WebSocket server"); };
 
+// WebSocket setup
+const ws = new WebSocket( 'https://192.168.0.199:8080' ); // has to be changed to right ip
+ws.onopen = () => {
+    ws.send('connection established');
+};
 init();
 
 function init()
