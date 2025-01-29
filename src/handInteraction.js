@@ -126,7 +126,7 @@ class DraggableSystem extends System {
                     draggable.state = 'attached';
                     // Send the color change event to the WebSocket server
                     //ws.send(JSON.stringify({ type: "color_change", color: object.name ));
-                    ws.send(object.name +' Ball grabbed at ' )
+                    ws.send(object.name +' Ball grabbed' )
                     break;
                 case 'to-be-detached':
                     draggable.originalParent.attach( object );
