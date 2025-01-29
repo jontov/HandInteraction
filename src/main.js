@@ -1,141 +1,69 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { VRButton } from 'three/addons/webxr/VRButton.js';
-import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
-
-// Component definitions
-class Object3D {
-    constructor(object) { this.object = object; }
-}
-
-class Draggable {
-    constructor() {
-        this.state = 'none';
-        this.originalParent = null;
-        this.attachedPointer = null;
-    }
-}
-
-class HandRaySystem {
-    constructor(handPointers) { this.handPointers = handPointers; }
-
-    execute() {
-        this.handPointers.forEach(hp => {
-            console.log("Hand Pointer Object:", hp);
-            if (!hp.intersectObject) {
-                console.error("hp.intersectObject is not a function. Check hp initialization.");
-                return;
-            }
-
-            let intersectingEntity = null;
-            let minDistance = null;
-
-            scene.traverse(child => {
-                if (child.isMesh) {
-                    const intersections = hp.intersectObject(child, false);
-                    if (intersections.length > 0) {
-                        const distance = intersections[0].distance;
-                        if (minDistance === null || distance < minDistance) {
-                            minDistance = distance;
-                            intersectingEntity = child;
-                        }
-                    }
-                }
-            });
-
-            if (minDistance !== null) {
-                hp.setCursor(minDistance);
-                if (intersectingEntity) {
-                    handleGrabAction(hp, intersectingEntity);
-                }
-            } else {
-                hp.setCursor(1.5);
-            }
-        });
-    }
-}
-
-function handleGrabAction(hp, object) {
-    if (hp.isPinched() && !hp.isAttached()) {
-        releaseOtherObjects(hp);
-        hp.setAttached(true);
-        console.log("Grabbed:", object.name);
-
-        // Restrict hand Y position to be above ground level
-        const handPosition = hp.position;
-        const adjustedY = Math.max(handPosition.y, 0);
-
-        // Map position to light direction
-        const pan = mapRange(handPosition.x, -5, 5, 0, 255);
-        const tilt = mapRange(adjustedY, 0, 5, 127, 255); // Ensure tilt is above 127
-
-        ws.send(JSON.stringify({
-            type: "light_control",
-            color: object.name,
-            pan: Math.floor(pan),
-            tilt: Math.floor(tilt)
-        }));
-        pointLight.color.set(object.material.color);
-    } else if (!hp.isPinched() && hp.isAttached()) {
-        hp.setAttached(false);
-    }
-}
-
-function releaseOtherObjects(currentPointer) {
-    scene.children.forEach(child => {
-        if (child.isMesh && child.attachedPointer === currentPointer) {
-            child.attachedPointer = null;
-            currentPointer.setAttached(false);
-        }
-    });
-}
-
-// Utility function for mapping ranges
-function mapRange(value, minInput, maxInput, minOutput, maxOutput) {
-    return ((value - minInput) / (maxInput - minInput)) * (maxOutput - minOutput) + minOutput;
-}
 
 // Scene setup
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 10000);
-camera.position.set(0, 3, 7);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+camera.position.set(0, 2, 5);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
-document.body.appendChild(VRButton.createButton(renderer, { requiredFeatures: ['hand-tracking'] }));
-renderer.xr.enabled = true;
-renderer.setAnimationLoop(render);
-
+// Controls (Enable Mouse Dragging)
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 0, 0);
+controls.target.set(0, 1.5, 0);
 controls.update();
 
-const handModelFactory = new XRHandModelFactory();
-const hand1 = renderer.xr.getHand(0);
-hand1.add(handModelFactory.createHandModel(hand1, 'mesh'));
-scene.add(hand1);
-
-const hand2 = renderer.xr.getHand(1);
-hand2.add(handModelFactory.createHandModel(hand2, 'mesh'));
-scene.add(hand2);
-
-const ws = new WebSocket("ws://localhost:9002");
-ws.onopen = () => { console.log("Connected to WebSocket server"); };
+// Lighting
+const ambientLight = new THREE.AmbientLight(0x888888, 1.5);
+scene.add(ambientLight);
 
 const pointLight = new THREE.PointLight("#FFFFFF", 9);
-pointLight.position.set(0, 0, 0);
+pointLight.position.set(0, 2, 2);
 scene.add(pointLight);
 
+// Room setup
+createRoom();
+
+// Ball tracking
+const balls = [];
+let grabbedBall = null;
+let originalPosition = new THREE.Vector3(); // Store the original position of the grabbed ball
+
+// WebSocket setup
+const ws = new WebSocket("ws://localhost:9002");
+ws.onopen = () => console.log("Connected to WebSocket server");
+
+// Create Color Balls
 createColorBalls();
 
+/**
+ * Creates a cubic room with four walls and a floor.
+ */
+function createRoom() {
+    const roomSize = 5;
+    const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x222222, side: THREE.BackSide });
+
+    const roomGeometry = new THREE.BoxGeometry(roomSize, roomSize, roomSize);
+    const room = new THREE.Mesh(roomGeometry, wallMaterial);
+    room.position.y = roomSize / 2;
+    scene.add(room);
+}
+
+/**
+ * Creates four color balls positioned around the center without overlapping.
+ */
 function createColorBalls() {
+    const radius = 0.3; // Ball size
+    const distance = radius * 2; // Ensure no overlap
+    const centerY = 1.5;
+
     const positions = [
-        { x: 2, y: 0, z: 0 },
-        { x: -2, y: 0, z: 0 },
-        { x: 0, y: 0, z: 2 },
-        { x: 0, y: 0, z: -2 }
+        { x: -distance, y: centerY, z: 0 },  // Red
+        { x: distance, y: centerY, z: 0 },   // Green
+        { x: 0, y: centerY, z: -distance },  // Blue
+        { x: 0, y: centerY, z: distance }    // White
     ];
 
     const colors = [
@@ -146,21 +74,91 @@ function createColorBalls() {
     ];
 
     colors.forEach((colorData, index) => {
-        const sphereGeometry = new THREE.SphereGeometry(0.2, 32, 32);
+        const sphereGeometry = new THREE.SphereGeometry(radius, 32, 32);
         const sphereMaterial = new THREE.MeshStandardMaterial({ color: colorData.color });
+
         const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
         sphere.position.set(positions[index].x, positions[index].y, positions[index].z);
         sphere.name = colorData.name;
         scene.add(sphere);
+        balls.push(sphere);
     });
 }
 
+/**
+ * Handles mouse press to grab a ball.
+ */
+window.addEventListener('mousedown', onMouseDown, false);
+function onMouseDown(event) {
+    const mouse = new THREE.Vector2();
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(mouse, camera);
+    const intersects = raycaster.intersectObjects(balls);
+
+    if (intersects.length > 0) {
+        // Grab the first intersected ball
+        grabbedBall = intersects[0].object;
+        originalPosition.copy(grabbedBall.position); // Store the original position
+        console.log(`Picked up: ${grabbedBall.name}`);
+
+        // Send color change event to WebSocket
+        ws.send(JSON.stringify({ type: "color_change", color: grabbedBall.name }));
+        pointLight.color.set(grabbedBall.material.color);
+    }
+}
+ 
+/**
+ * Handles mouse movement to drag the grabbed ball.
+ */
+window.addEventListener('mousemove', onMouseMove, false);
+function onMouseMove(event) {
+    if (grabbedBall) {
+        const mouse = new THREE.Vector2();
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObject(scene, true);
+
+        if (intersects.length > 0) {
+            const point = intersects[0].point;
+            grabbedBall.position.set(point.x, point.y, point.z);
+        }
+
+        // Map X-axis to Pan (0-255)
+        const pan = ((grabbedBall.position.x + 2) / 4) * 255;
+
+        // Map Y-axis to Tilt (0-255) (Initial upward light direction)
+        const tilt = ((2 - grabbedBall.position.y) / 4) * 255;
+
+        // Send updates to WebSocket
+        ws.send(JSON.stringify({
+            type: "light_control",
+            pan: pan,
+            tilt: tilt
+        }));
+    }
+}
+
+/**
+ * Handles mouse release to return the ball to its original position.
+ */
+window.addEventListener('mouseup', onMouseUp, false);
+function onMouseUp() {
+    if (grabbedBall) {
+        grabbedBall.position.copy(originalPosition); // Reset position
+        grabbedBall = null;
+    }
+}
+
+/**
+ * Rendering loop.
+ */
 function render() {
     renderer.render(scene, camera);
 }
-
-document.addEventListener('click', () => {
-    if (audioManager.context.state === 'suspended') {
-        audioManager.context.resume();
-    }
-});
+renderer.setAnimationLoop(render);
