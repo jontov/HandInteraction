@@ -100,6 +100,7 @@ function createColorBalls() {
     colors.forEach((colorData, index) => {
         let sphereGeometry = new THREE.SphereGeometry(0.2, 32, 32);
         let sphereMaterial = new THREE.MeshStandardMaterial({ color: colorData.color });
+        console.log('Color '+ index + ':' + colorData.color)
         let sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
         sphere.position.set(positions[index].x, positions[index].y, positions[index].z);
         sphere.name = colorData.name;
