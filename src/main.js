@@ -58,12 +58,6 @@ function init()
     let sphere = objectManager.createSphere();
     scene.add(sphere); // sphere sits at (0,2,0)
 
-    // World with sphere
-    world = HandManager.createWorld(
-        hands.getObjectByName('handPointer1'),  // Hand pointer 1
-        hands.getObjectByName('handPointer2'),  // Hand pointer 2
-        sphere
-    )
 
     // Room with two colored walls for orientation
     let room = objectManager.createRoom();
@@ -71,6 +65,13 @@ function init()
 
     camera.add( listener );
     audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
+
+    // World with sphere
+    world = HandManager.createWorld(
+        hands.getObjectByName('handPointer1'),  // Hand pointer 1
+        hands.getObjectByName('handPointer2'),  // Hand pointer 2
+        sphere
+    )
 }
 
 function render() {
