@@ -3,6 +3,7 @@ import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFa
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
+import { AudioManager } from './audioManager.js';
 
 
 export class HandManager {
@@ -139,12 +140,14 @@ class HandRaySystem extends System {
     init( attributes ) {
 
         this.handPointers = attributes.handPointers;
+        this.pinchStartTime = null;
+        this.holdPeriod = 500;
         console.log('handray init log:', this.handPointers)
 
 
     }
 
-    execute( /*delta, time*/ ) {
+    execute( delta, time ) {
 
         this.handPointers.forEach( hp => {
 
@@ -176,16 +179,32 @@ class HandRaySystem extends System {
                     const object = intersectingEntity.getComponent( Object3D ).object;
                     object.material.color.set('#EE0A0A');
                     if ( hp.isPinched() ) {
+                        // Start timer
+                        if ( this.pinchStartTime == null ) {
 
-                        if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
+                            this.pinchStartTime = time;
 
-                            draggable.state = 'to-be-attached';
-                            draggable.attachedPointer = hp;
-                            hp.setAttached( true );
+                        } else if ( time - this.pinchStartTime > this.holdPeriod ) {
+
+                            if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
+
+                                draggable.state = 'to-be-attached';
+                                draggable.attachedPointer = hp;
+                                hp.setAttached( true );
+
+                            }
 
                         }
 
+
                     } else {
+                        // reset timer
+                        if ( this.pinchStartTime != null && time - this.pinchStartTime < this.holdPeriod ) {
+                            // execute audiomanager select source function
+                            const audioManager = new AudioManager();
+                            audioManager.userSelectAudioSource(object).then(r => console.log(r));
+                        }
+                        this.pinchStartTime = null;
 
                         if ( hp.isAttached() && draggable.state === 'attached' ) {
 
