@@ -11,11 +11,18 @@ Local installation with NPM and a build tool ([source](https://threejs.org/docs/
 npm install --save three
 npm install --save-dev vite
 ```
-3. Run the following in your own terminal
+### Connect with HMD device
+
+1. Install all dependencies via
 ```
-npx vite
+npm install
 ```
-4. Follow the upcoming URL to see the project in your browser via localhost
+2. Run the following to start the connection
+```
+npx vite --host
+```
+3. Take HMD and enter last part of IP address: 192.168.0.xxx
+4. Open the link in HMD device and select 'Enter VR'
 
 ## Description - to do
 Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
