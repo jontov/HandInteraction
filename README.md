@@ -21,7 +21,7 @@ npm install
 ```
 npx vite --host
 ```
-3. Take HMD and enter last part of IP address: 192.168.0.xxx
+3. Take HMD and enter IP address
 4. Open the link in HMD and select 'Enter VR'
 
 ## Description - to do
