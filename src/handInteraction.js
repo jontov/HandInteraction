@@ -182,9 +182,9 @@ class HandRaySystem extends System {
                         // Start timer
                         if ( this.pinchStartTime == null ) {
 
-                            this.pinchStartTime = time;
+                            this.pinchStartTime = Date.now();
 
-                        } else if ( time - this.pinchStartTime > this.holdPeriod ) {
+                        } else if ( Date.now() - this.pinchStartTime > this.holdPeriod ) {
 
                             if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
 
@@ -199,7 +199,7 @@ class HandRaySystem extends System {
 
                     } else {
                         // reset timer
-                        if ( this.pinchStartTime != null && time - this.pinchStartTime < this.holdPeriod ) {
+                        if ( this.pinchStartTime != null && Date.now() - this.pinchStartTime < this.holdPeriod ) {
                             // execute audiomanager select source function
                             const audioManager = new AudioManager();
                             audioManager.userSelectAudioSource(object).then(r => console.log(r));
