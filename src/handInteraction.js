@@ -7,7 +7,7 @@ import { World, System, Component, TagComponent, Types } from 'three/addons/libs
 
 export class HandManager {
 
-    static createWorld(handPointer1, handPointer2, object) {
+    static createWorld(handPointer1, handPointer2) {
         let world;
         console.log(handPointer1)
         console.log(handPointer2)
@@ -20,11 +20,15 @@ export class HandManager {
             .registerSystem( DraggableSystem )
             .registerSystem( HandRaySystem, { handPointers: [ handPointer1, handPointer2 ] } );
 
-        // Sphere as Entity
+        return world
+    }
+
+    static addObjectToWorld(world, object) {
         const entity = world.createEntity();
         entity.addComponent( Intersectable );
         entity.addComponent( Object3D, { object: object } );
         entity.addComponent( Draggable );
+        //maybe add some identifier here
 
         return world
     }

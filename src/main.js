@@ -66,9 +66,9 @@ function init()
     let hands = HandManager.createHands(renderer);
     scene.add(hands)
 
-    // Simple sphere
-    let sphere = objectManager.createSphere();
-    scene.add(sphere); // sphere sits at (0,2,0)
+    // // Simple sphere
+    // let sphere = objectManager.createSphere();
+    // scene.add(sphere); // sphere sits at (0,2,0)
 
     createColorBalls();
 
@@ -83,7 +83,6 @@ function init()
     world = HandManager.createWorld(
         hands.getObjectByName('handPointer1'),  // Hand pointer 1
         hands.getObjectByName('handPointer2'),  // Hand pointer 2
-        sphere
     )
 }
 
@@ -105,10 +104,7 @@ function createColorBalls() {
         sphere.name = colorData.name;
         scene.add(sphere);
 
-        let entity = world.createEntity();
-        entity.addComponent(Object3D, { object: sphere })
-            .addComponent(Intersectable)
-            .addComponent(Draggable);
+        world = HandManager.addObjectToWorld(world, sphere)
     });
 }
 // Render function
