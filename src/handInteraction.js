@@ -4,6 +4,12 @@ import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
 
+// WebSocket setup
+const ws = new WebSocket( 'https://192.168.0.199:8080' ); // has to be changed to right ip
+ws.onopen = () => {
+    ws.send('connection established');
+};
+
 // Define color options for spheres
 export const colors = [
     { color: "#FF0000", name: "red" },
@@ -118,6 +124,9 @@ class DraggableSystem extends System {
                 case 'to-be-attached':
                     draggable.attachedPointer.children[ 0 ].attach( object );
                     draggable.state = 'attached';
+                    // Send the color change event to the WebSocket server
+                    //ws.send(JSON.stringify({ type: "color_change", color: object.name ));
+                    ws.send(object.name +' Ball grabbed at ' )
                     break;
                 case 'to-be-detached':
                     draggable.originalParent.attach( object );
@@ -151,7 +160,6 @@ class HandRaySystem extends System {
 
         this.handPointers = attributes.handPointers;
         console.log('handray init log:', this.handPointers)
-
 
     }
 
@@ -199,8 +207,6 @@ class HandRaySystem extends System {
                     } else {
 
                         if ( hp.isAttached() && draggable.state === 'attached' ) {
-                            // Send the color change event to the WebSocket server
-                            //ws.send(JSON.stringify({ type: "color_change", color: object.name }));
                             draggable.state = 'to-be-detached';
                             draggable.attachedPointer = null;
                             hp.setAttached( false );
