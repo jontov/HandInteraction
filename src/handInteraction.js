@@ -4,7 +4,13 @@ import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
 
-
+// Define color options for spheres
+export const colors = [
+    { color: "#FF0000", name: "red" },
+    { color: "#00FF00", name: "green" },
+    { color: "#0000FF", name: "blue" },
+    { color: "#FFFFFF", name: "white" }
+];
 export class HandManager {
 
     static createWorld(handPointer1, handPointer2) {
@@ -119,7 +125,8 @@ class DraggableSystem extends System {
                     break;
                 default:
                     object.scale.set( 1, 1, 1 );
-                    object.material.color.set('#48AEA2');
+                    object.material.color.set(colors.find(color =>
+                        color.name === object.name).color);
             }
 
         } );

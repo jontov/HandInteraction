@@ -2,13 +2,14 @@ import * as THREE from 'three';
 
 export class ObjectManager {
 
-    createSphere() {
-        let sphereMat = new THREE.MeshPhongMaterial({color: "#48AEA2"});
+    createSphere(colorData, position) {
+        let sphereMat = new THREE.MeshPhongMaterial({color: colorData.color});
         let sphere = new THREE.Mesh(
             new THREE.SphereGeometry(0.2, 32, 16),
             sphereMat);
         sphere.castShadow = true;
-        sphere.position.set(0,2,0);
+        sphere.name = colorData.name;
+        sphere.position.set(position.x,position.y,position.z);
 
         // point light to make sphere emit light
         const pointLight = new THREE.PointLight("#F7EACC", 9);

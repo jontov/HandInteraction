@@ -83,7 +83,7 @@ function init()
     scene.add(room);
 
     camera.add( listener );
-    audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
+    //audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
 
 }
 
@@ -98,12 +98,9 @@ function createColorBalls() {
     ];
 
     colors.forEach((colorData, index) => {
-        let sphereGeometry = new THREE.SphereGeometry(0.2, 32, 32);
-        let sphereMaterial = new THREE.MeshStandardMaterial({ color: colorData.color });
         console.log('Color '+ index + ':' + colorData.color)
-        let sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
-        sphere.position.set(positions[index].x, positions[index].y, positions[index].z);
-        sphere.name = colorData.name;
+
+        let sphere = objectManager.createSphere(colorData, positions[index])
         scene.add(sphere);
 
         world = HandManager.addObjectToWorld(world, sphere)
