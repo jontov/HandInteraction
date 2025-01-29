@@ -15,6 +15,23 @@ const objectManager = new ObjectManager();
 const listener = new THREE.AudioListener();
 let camera, scene, renderer;
 
+// Define color options for spheres
+const colors = [
+    { color: "#FF0000", name: "red" },
+    { color: "#00FF00", name: "green" },
+    { color: "#0000FF", name: "blue" },
+    { color: "#FFFFFF", name: "white" }
+];
+
+// WebSocket setup
+// const ws = new WebSocket("ws://localhost:9002");
+// ws.onopen = () => { console.log("Connected to WebSocket server"); };
+
+// // WebSocket setup
+// const ws = new WebSocket( 'https://192.168.0.199:8080' ); // has to be changed to right ip
+// ws.onopen = () => {
+//     ws.send('connection established');
+// };
 init();
 
 function init()
@@ -54,26 +71,47 @@ function init()
     let hands = HandManager.createHands(renderer);
     scene.add(hands)
 
-    // Simple sphere
-    let sphere = objectManager.createSphere();
-    scene.add(sphere); // sphere sits at (0,2,0)
+    // // Simple sphere
+    // let sphere = objectManager.createSphere();
+    // scene.add(sphere); // sphere sits at (0,2,0)
 
+    // Create world
+    world = HandManager.createWorld(
+        hands.getObjectByName('handPointer1'),  // Hand pointer 1
+        hands.getObjectByName('handPointer2'),  // Hand pointer 2
+    )
+
+    createColorBalls();
 
     // Room with two colored walls for orientation
     let room = objectManager.createRoom();
     scene.add(room);
 
     camera.add( listener );
-    audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
+    //audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
 
-    // World with sphere
-    world = HandManager.createWorld(
-        hands.getObjectByName('handPointer1'),  // Hand pointer 1
-        hands.getObjectByName('handPointer2'),  // Hand pointer 2
-        sphere
-    )
 }
 
+// Create color balls around the center
+function createColorBalls() {
+    const distance = 2;
+    const positions = [
+        { x: distance, y: 0, z: 0 },  // Right
+        { x: -distance, y: 0, z: 0 }, // Left
+        { x: 0, y: 0, z: distance },  // Front
+        { x: 0, y: 0, z: -distance }  // Back
+    ];
+
+    colors.forEach((colorData, index) => {
+        console.log('Color '+ index + ':' + colorData.color)
+
+        let sphere = objectManager.createSphere(colorData, positions[index])
+        scene.add(sphere);
+
+        world = HandManager.addObjectToWorld(world, sphere)
+    });
+}
+// Render function
 function render() {
     const delta = clock.getDelta();
     const elapsedTime = clock.elapsedTime;
