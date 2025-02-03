@@ -1,13 +1,17 @@
 import * as THREE from 'three';
+import { Component, System, TagComponent, Types, World } from 'three/addons/libs/ecsy.module.js';
+import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFactory.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
-import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
-import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
 
 // WebSocket setup
-const ws = new WebSocket( 'https://192.168.0.199:8080' ); // has to be changed to right ip
+const ws = new WebSocket( 'ws://localhost:9002' ); // has to be changed to right ip
 ws.onopen = () => {
-    ws.send('connection established');
+    ws.send(JSON.stringify({ type: "color_change", color: "white" }));
+};
+
+ws.onmessage = (event) => {
+    console.log("Received from server:", event.data);
 };
 
 // Define color options for spheres
@@ -106,6 +110,7 @@ Draggable.schema = {
 };
 
 class DraggableSystem extends System {
+    
 
     execute( /*delta, time*/ ) {
 
@@ -149,8 +154,6 @@ DraggableSystem.queries = {
         components: [ Draggable ]
     }
 };
-
-
 
 class Intersectable extends TagComponent { }
 
@@ -234,7 +237,3 @@ HandRaySystem.queries = {
         components: [ Intersectable ]
     }
 };
-
-
-
-
