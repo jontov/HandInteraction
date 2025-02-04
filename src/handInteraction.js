@@ -158,79 +158,66 @@ DraggableSystem.queries = {
 class Intersectable extends TagComponent { }
 
 class HandRaySystem extends System {
-
-    init( attributes ) {
-
+    init(attributes) {
         this.handPointers = attributes.handPointers;
-        console.log('handray init log:', this.handPointers)
-
+        console.log('handray init log:', this.handPointers);
     }
 
-    execute( /*delta, time*/ ) {
-
-        this.handPointers.forEach( hp => {
-
+    execute() {
+        this.handPointers.forEach(hp => {
             let distance = null;
             let intersectingEntity = null;
-            this.queries.intersectable.results.forEach( entity => {
-
-                const object = entity.getComponent( Object3D ).object;
-                const intersections = hp.intersectObject( object, false );
-                if ( intersections && intersections.length > 0 ) {
-
-                    if ( distance == null || intersections[ 0 ].distance < distance ) {
-
-                        distance = intersections[ 0 ].distance;
+            
+            this.queries.intersectable.results.forEach(entity => {
+                const object = entity.getComponent(Object3D).object;
+                const intersections = hp.intersectObject(object, false);
+                if (intersections && intersections.length > 0) {
+                    if (distance == null || intersections[0].distance < distance) {
+                        distance = intersections[0].distance;
                         intersectingEntity = entity;
-
                     }
-
                 }
+            });
 
-            } );
-            if ( distance ) {
+            if (distance) {
+                hp.setCursor(distance);
 
-                hp.setCursor( distance );
+                if (intersectingEntity && intersectingEntity.hasComponent(Draggable)) {
+                    const draggable = intersectingEntity.getMutableComponent(Draggable);
+                    const object = intersectingEntity.getComponent(Object3D).object;
+                    object.material.emissive.set('#FF0000');
+                    object.material.emissiveIntensity = 1.0;
 
-                if ( intersectingEntity.hasComponent( Draggable ) ) {
-
-                    const draggable = intersectingEntity.getMutableComponent( Draggable );
-                    const object = intersectingEntity.getComponent( Object3D ).object;
-                    object.material.color.set('#EE0A0A');
-                    if ( hp.isPinched() ) {
-
-                        if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
-
+                    if (hp.isPinched()) {
+                        if (!hp.isAttached() && draggable.state !== 'attached') {
                             draggable.state = 'to-be-attached';
                             draggable.attachedPointer = hp;
-                            hp.setAttached( true );
+                            hp.setAttached(true);
 
+                            // send the position messages to Websocket
+                            const pan = Math.min(Math.max((hp.position.x + 1) * 127.5, 0), 255);
+                            const tilt = Math.min(Math.max((hp.position.y + 1) * 127.5, 0), 255);
+                            ws.send(JSON.stringify({
+                                type: "light_control",
+                                pan: pan.toFixed(0),
+                                tilt: tilt.toFixed(0)
+                            }));
                         }
-
                     } else {
-
-                        if ( hp.isAttached() && draggable.state === 'attached' ) {
+                        if (hp.isAttached() && draggable.state === 'attached') {
                             draggable.state = 'to-be-detached';
                             draggable.attachedPointer = null;
-                            hp.setAttached( false );
-
+                            hp.setAttached(false);
                         }
-
                     }
-
                 }
-
             } else {
-
-                hp.setCursor( 1.5 );
-
+                hp.setCursor(1.5);
             }
-
-        } );
-
+        });
     }
-
 }
+
 
 HandRaySystem.queries = {
     intersectable: {
