@@ -5,7 +5,7 @@ import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerMode
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
 
 // WebSocket setup
-const ws = new WebSocket( 'https://192.168.0.199:8080' ); // has to be changed to right ip
+const ws = new WebSocket( 'https://192.168.0.198/ws' ); // changed to right ip
 ws.onopen = () => {
     ws.send('connection established');
 };
