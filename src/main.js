@@ -6,7 +6,6 @@ import { AudioManager } from './audioManager.js';
 import { ObjectManager } from './objectManager';
 import { HandManager} from "./handInteraction";
 
-
 //initialize
 let world = new World();
 const clock = new THREE.Clock();
@@ -14,14 +13,6 @@ const audioManager = new AudioManager();
 const objectManager = new ObjectManager();
 const listener = new THREE.AudioListener();
 let camera, scene, renderer;
-
-// Define color options for spheres
-const colors = [
-    { color: "#FF0000", name: "red" },
-    { color: "#00FF00", name: "green" },
-    { color: "#0000FF", name: "blue" },
-    { color: "#FFFFFF", name: "white" }
-];
 
 // WebSocket setup
 // const ws = new WebSocket("ws://localhost:9002");
@@ -70,10 +61,6 @@ function init()
     // Add hands
     let hands = HandManager.createHands(renderer);
     scene.add(hands)
-
-    // // Simple sphere
-    // let sphere = objectManager.createSphere();
-    // scene.add(sphere); // sphere sits at (0,2,0)
 
     // Create world
     world = HandManager.createWorld(
