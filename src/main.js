@@ -118,6 +118,14 @@ function render() {
     const elapsedTime = clock.elapsedTime;
     renderer.xr.updateCamera( camera );
     world.execute( delta, elapsedTime );
+
+    // scale each sphere with audio by using analyser from audiomanager
+    scene.children.forEach((child) => {
+        if (child.userData && child.userData.audio && child.userData.audio.isPlaying) {
+            audioManager.scaleMeshWithFrequency(child);
+        }
+    });
+
     renderer.render(scene, camera);
 }
 

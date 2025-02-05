@@ -141,4 +141,11 @@ export class AudioManager {
         const nextIndex = (currentIndex + 1) % sources.length;
         this.changeSrc(mesh, sources[nextIndex]);
     }
+
+    scaleMeshWithFrequency(mesh) {
+        this.validateAudioMesh(mesh);
+        const analyser = this.getAnalyser(mesh);
+        const average = analyser.getAverageFrequency();
+        mesh.scale.set(1 + average / 100, 1 + average / 100, 1 + average / 100);
+    }
 }
