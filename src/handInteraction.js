@@ -5,7 +5,7 @@ import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFa
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 
 // WebSocket setup
-const ws = new WebSocket( 'wss://172.16.74.131' ); // has to be changed to right ip
+const ws = new WebSocket( 'wss://192.168.0.198/ws' ); // has to be changed to right ip
 ws.onopen = () => {
     ws.send(JSON.stringify({ type: "color_change", color: "white" }));
 };
