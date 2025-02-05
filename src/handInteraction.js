@@ -3,6 +3,7 @@ import { XRControllerModelFactory } from 'three/addons/webxr/XRControllerModelFa
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { OculusHandPointerModel } from 'three/addons/webxr/OculusHandPointerModel.js';
 import { World, System, Component, TagComponent, Types } from 'three/addons/libs/ecsy.module.js';
+import { AudioManager } from './audioManager.js';
 
 // WebSocket setup
 const ws = new WebSocket( 'https://192.168.0.198/ws' ); // changed to right ip
@@ -159,11 +160,18 @@ class HandRaySystem extends System {
     init( attributes ) {
 
         this.handPointers = attributes.handPointers;
+        this.pinchStartTime = null;
+        this.lastPressTime = null;
+        this.shortPressInterval = 200;
+        this.doublePressInterval = 400;
+        this.activeHand = null;
+        this.audioManager = new AudioManager();
         console.log('handray init log:', this.handPointers)
+
 
     }
 
-    execute( /*delta, time*/ ) {
+    execute( delta, time ) {
 
         this.handPointers.forEach( hp => {
 
@@ -195,6 +203,13 @@ class HandRaySystem extends System {
                     const object = intersectingEntity.getComponent( Object3D ).object;
                     object.material.color.set('#EE0A0A');
                     if ( hp.isPinched() ) {
+                        if ( this.activeHand == null || this.activeHand === hp ) {
+                            this.activeHand = hp;
+                        }
+                        // Start timer
+                        if ( this.pinchStartTime == null ) {
+                            this.pinchStartTime = Date.now();
+                        }
 
                         if ( ! hp.isAttached() && draggable.state !== 'attached' ) {
 
@@ -205,13 +220,33 @@ class HandRaySystem extends System {
                         }
 
                     } else {
+                        if(this.activeHand === hp){
+                            // reset timer
+                            if ( this.pinchStartTime != null && Date.now() - this.pinchStartTime < this.shortPressInterval ) {
+                                let currentTime = Date.now();
+                                if ( this.lastPressTime != null && currentTime - this.lastPressTime < this.doublePressInterval ) {
+                                    //double press
+                                    this.audioManager.cycleSource(object);
+                                    this.audioManager.playAudio(object);
+                                    this.lastPressTime = null;
+                                } else {
+                                    //single press
+                                    this.audioManager.playPauseAudio(object);
+                                }
+                                this.lastPressTime = currentTime;
+                            }
+                        }
+                        this.pinchStartTime = null;
 
                         if ( hp.isAttached() && draggable.state === 'attached' ) {
+
                             draggable.state = 'to-be-detached';
                             draggable.attachedPointer = null;
                             hp.setAttached( false );
 
                         }
+
+                        this.activeHand = null;
 
                     }
 
@@ -220,6 +255,20 @@ class HandRaySystem extends System {
             } else {
 
                 hp.setCursor( 1.5 );
+
+                // ensure that the object is detached when not intersecting
+                this.queries.intersectable.results.forEach( entity => {
+
+                    const draggable = entity.getMutableComponent( Draggable );
+                    if ( hp.isAttached() && draggable.state === 'attached' ) {
+
+                        draggable.state = 'to-be-detached';
+                        draggable.attachedPointer = null;
+                        hp.setAttached( false );
+
+                    }
+
+                } );
 
             }
 
@@ -234,3 +283,7 @@ HandRaySystem.queries = {
         components: [ Intersectable ]
     }
 };
+
+
+
+
