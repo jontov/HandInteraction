@@ -25,10 +25,14 @@ export class AudioManager {
         const audioLoader = new THREE.AudioLoader();
         audioLoader.load(src, (buffer) => {
             if (mesh.userData.src !== src) return;
-            if (mesh.userData.audio.isPlaying) mesh.userData.audio.stop();
+            let continuePlaying = false;
+            if (mesh.userData.audio.isPlaying) {
+                mesh.userData.audio.stop();
+                continuePlaying = true;
+            }
             mesh.userData.audio.setBuffer(buffer);
             mesh.userData.audio.setRefDistance(1);
-            mesh.userData.audio.play();
+            if (continuePlaying) mesh.userData.audio.play();
         });
     }
 
