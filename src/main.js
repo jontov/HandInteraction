@@ -88,7 +88,6 @@ function init()
     scene.add(room);
 
     camera.add( listener );
-    //audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 2);
 
 }
 
@@ -107,6 +106,8 @@ function createColorBalls() {
 
         let sphere = objectManager.createSphere(colorData, positions[index])
         scene.add(sphere);
+
+        audioManager.addAudioToMesh(sphere, '/resources/sounds/funky-loop.wav', listener, 1);
 
         world = HandManager.addObjectToWorld(world, sphere)
     });
