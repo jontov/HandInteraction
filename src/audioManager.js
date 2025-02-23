@@ -88,6 +88,7 @@ export class AudioManager {
 
     getAnalyser(mesh) {
         this.validateAudioMesh(mesh);
+        if (!mesh.userData.analyser) throw new Error("No analyser found for mesh");
         return mesh.userData.analyser;
     }
 
@@ -99,12 +100,6 @@ export class AudioManager {
     getMeshVolume(mesh) {
         this.validateAudioMesh(mesh);
         return mesh.userData.audio.getVolume();
-    }
-
-    getAudioAnalyser(mesh) {
-        this.validateAudioMesh(mesh);
-        if (!mesh.userData.analyser) throw new Error("No analyser found for mesh");
-        return mesh.userData.analyser;
     }
 
     stopAudio(mesh) {
